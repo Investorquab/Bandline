@@ -13,6 +13,7 @@ pub mod instructions;
 pub mod math;
 pub mod message;
 pub mod reader;
+pub mod risk;
 pub mod sigcheck;
 pub mod state;
 

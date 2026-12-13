@@ -133,7 +133,8 @@ fn refuses_price_that_scales_to_zero() {
 #[test]
 fn keeps_the_first_signed_decimals() {
     let mut env = setup();
-    env.post_quote(&quote(env.mint, 4_127_000, START_TS)).unwrap();
+    env.post_quote(&quote(env.mint, 4_127_000, START_TS))
+        .unwrap();
     assert_eq!(env.feed_state().decimals, 6);
     let mut q = quote(env.mint, 4_127_000, START_TS + 1);
     q.decimals = 0;

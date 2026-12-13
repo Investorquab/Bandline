@@ -47,6 +47,46 @@ pub fn band_bps(reserve_usd_cents: u64, base_bps: u32, ref_trade_usd: u32) -> u3
     total.min(BPS as u128) as u32
 }
 
+/// Parts per million, the precision of the moving average's weight.
+const PPM: u128 = 1_000_000;
+
+/// One step of the feed's moving average, at 18 decimals.
+///
+/// The new price gets weight `dt / (dt + tau)`, so a price that holds for a
+/// time constant moves the average halfway there and a burst of quick posts
+/// barely moves it. With no previous average, or after more than ten time
+/// constants, the average starts again at the new price.
+pub fn ema_step(prev_e18: u128, new_e18: u128, dt_secs: i64, tau_secs: i64) -> u128 {
+    if prev_e18 == 0 || tau_secs <= 0 || dt_secs >= tau_secs.saturating_mul(10) {
+        return new_e18;
+    }
+    let dt = dt_secs.max(0) as u128;
+    let w = dt * PPM / (dt + tau_secs as u128);
+    let diff = prev_e18.abs_diff(new_e18);
+    // floor(diff * w / PPM) without overflow: split diff into q * PPM + r.
+    let step = diff / PPM * w + diff % PPM * w / PPM;
+    if new_e18 >= prev_e18 {
+        prev_e18 + step
+    } else {
+        prev_e18 - step
+    }
+}
+
+/// What selling tokens worth `value_cents` at the quoted price would return,
+/// in USD cents, from a constant-product pool holding `reserve_usd_cents` in
+/// total (half on each side), before fees: `v * d / (d + v)` with `d` the
+/// pool's USD on the other side. Never more than `d`, however large the sale.
+pub fn exit_value_cents(value_cents: u128, reserve_usd_cents: u64) -> u128 {
+    let depth = (reserve_usd_cents / 2) as u128;
+    if depth == 0 || value_cents == 0 {
+        return 0;
+    }
+    // v * d / (d + v) = d - d^2 / (d + v), rounded down. d is under 2^63,
+    // so d^2 fits in a u128 and nothing overflows however large v is.
+    let sum = depth.saturating_add(value_cents);
+    depth - (depth * depth).div_ceil(sum)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,5 +119,39 @@ mod tests {
         // $100 reserve: capped
         assert_eq!(band_bps(10_000, 25, 1_000), 10_000);
         assert_eq!(band_bps(0, 25, 1_000), 10_000);
+    }
+
+    #[test]
+    fn averages_by_time() {
+        let one = 1_000_000_000_000_000_000u128;
+        // First post: the average is the price.
+        assert_eq!(ema_step(0, one, 0, 1_800), one);
+        // Same time as the last post: no weight.
+        assert_eq!(ema_step(one, 2 * one, 0, 1_800), one);
+        // One time constant later: halfway.
+        assert_eq!(ema_step(one, 2 * one, 1_800, 1_800), one + one / 2);
+        // Ninety seconds after: under 5% of the way.
+        assert_eq!(
+            ema_step(one, 2 * one, 90, 1_800),
+            one + one * 47_619 / 1_000_000
+        );
+        // Downward moves too.
+        assert_eq!(ema_step(2 * one, one, 1_800, 1_800), one + one / 2);
+        // Idle for ten time constants: start again.
+        assert_eq!(ema_step(one, 3 * one, 18_000, 1_800), 3 * one);
+        // Huge prices don't overflow.
+        let big = u128::MAX / 4;
+        assert!(ema_step(big, big / 2, 900, 1_800) < big);
+    }
+
+    #[test]
+    fn values_an_exit() {
+        // $1,000 into a $1M pool ($500K a side): about $998.
+        assert_eq!(exit_value_cents(100_000, 100_000_000), 99_800);
+        // Selling as much as the pool's other side returns half of it.
+        assert_eq!(exit_value_cents(50_000_000, 100_000_000), 25_000_000);
+        // A sale far beyond the pool returns just under the whole other side.
+        assert_eq!(exit_value_cents(u128::MAX, 100_000_000), 49_999_999);
+        assert_eq!(exit_value_cents(100_000, 0), 0);
     }
 }

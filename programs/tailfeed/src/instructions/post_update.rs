@@ -1,10 +1,13 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::{CONFIG_SEED, FEED_SEED, MAX_CLOCK_SKEW_SECS, MAX_DECIMALS},
+    constants::{
+        CONFIG_SEED, EMA_TIME_CONSTANT_SECS, FEED_SEED, MAX_CLOCK_SKEW_SECS, MAX_DECIMALS,
+    },
     error::TailfeedError,
-    math::{band_bps, move_bps, to_e18},
+    math::{band_bps, ema_step, move_bps, to_e18},
     message::Quote,
+    risk,
     sigcheck::previous_ed25519,
     state::{Config, Feed},
 };
@@ -37,6 +40,7 @@ pub fn handle_post_update(ctx: Context<PostUpdate>) -> Result<()> {
     require_keys_eq!(q.program_id, crate::ID, TailfeedError::BadQuote);
     require_keys_eq!(q.mint, feed.mint, TailfeedError::BadQuote);
     require!(q.decimals <= MAX_DECIMALS, TailfeedError::BadQuote);
+    require!(risk::valid(q.risk_flags), TailfeedError::BadQuote);
     // A mint's decimals never change, so a quote that says otherwise is wrong.
     require!(
         feed.updates == 0 || q.decimals == feed.decimals,
@@ -77,6 +81,15 @@ pub fn handle_post_update(ctx: Context<PostUpdate>) -> Result<()> {
         }
     }
 
+    // The average weighs the new price by the time since the last post, so
+    // a burst of posts after someone pushes a thin pool barely moves it.
+    let since_last = if feed.updates == 0 {
+        0
+    } else {
+        now - feed.posted_ts
+    };
+    feed.ema_e18 = ema_step(feed.ema_e18, new_px, since_last, EMA_TIME_CONSTANT_SECS);
+
     feed.price = q.price;
     feed.expo = q.expo;
     feed.band_bps = band_bps(
@@ -89,6 +102,7 @@ pub fn handle_post_update(ctx: Context<PostUpdate>) -> Result<()> {
     feed.last_trade_ts = q.last_trade_ts;
     feed.observed_ts = q.observed_ts;
     feed.decimals = q.decimals;
+    feed.risk_flags = q.risk_flags;
     feed.posted_ts = now;
     feed.posted_slot = clock.slot;
     feed.updates = feed.updates.saturating_add(1);
@@ -99,6 +113,8 @@ pub fn handle_post_update(ctx: Context<PostUpdate>) -> Result<()> {
         expo: feed.expo,
         band_bps: feed.band_bps,
         reserve_usd_cents: feed.reserve_usd_cents,
+        ema_e18: feed.ema_e18,
+        risk_flags: feed.risk_flags,
         observed_ts: feed.observed_ts,
         slot: feed.posted_slot,
     });
@@ -112,6 +128,8 @@ pub struct FeedUpdated {
     pub expo: i32,
     pub band_bps: u32,
     pub reserve_usd_cents: u64,
+    pub ema_e18: u128,
+    pub risk_flags: u8,
     pub observed_ts: i64,
     pub slot: u64,
 }

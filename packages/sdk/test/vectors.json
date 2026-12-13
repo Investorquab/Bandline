@@ -10,8 +10,9 @@
       "volume_24h_usd_cents": "13859048",
       "last_trade_ts": "1797170400",
       "observed_ts": "1797170412",
-      "hex": "5441494c464430327e0fa34598c700e341cff94ac4dffe8324f800c790d7d6783d4461e2fac2e376bc07c56e60ad3d3f177382eac6548fba1fd32cfd90ca02b3e7cfa185fdce7398a096fe8300000000f2ffffffd9c8800700000000e878d30000000000e0a41e6b00000000eca41e6b0000000005",
-      "decimals": 5
+      "hex": "5441494c464430337e0fa34598c700e341cff94ac4dffe8324f800c790d7d6783d4461e2fac2e376bc07c56e60ad3d3f177382eac6548fba1fd32cfd90ca02b3e7cfa185fdce7398a096fe8300000000f2ffffffd9c8800700000000e878d30000000000e0a41e6b00000000eca41e6b000000000530",
+      "decimals": 5,
+      "risk_flags": 48
     },
     {
       "name": "negative timestamps and expo zero",
@@ -23,8 +24,9 @@
       "volume_24h_usd_cents": "1",
       "last_trade_ts": "-1",
       "observed_ts": "-9223372036854775808",
-      "hex": "5441494c464430327e0fa34598c700e341cff94ac4dffe8324f800c790d7d6783d4461e2fac2e376c5f9fb32f49111ab20c33f2598fc836c113e291881ac21ee29169394011244e4ffffffffffffffff0000000000000000000000000100000000000000ffffffffffffffff0000000000000080ff",
-      "decimals": 255
+      "hex": "5441494c464430337e0fa34598c700e341cff94ac4dffe8324f800c790d7d6783d4461e2fac2e376c5f9fb32f49111ab20c33f2598fc836c113e291881ac21ee29169394011244e4ffffffffffffffff0000000000000000000000000100000000000000ffffffffffffffff0000000000000080ff43",
+      "decimals": 255,
+      "risk_flags": 67
     }
   ],
   "band_bps": [
@@ -99,7 +101,97 @@
     }
   ],
   "account_sizes": {
-    "feed": 114,
+    "feed": 131,
     "config": 93
-  }
+  },
+  "ema_step": [
+    {
+      "prev_e18": "0",
+      "new_e18": "1000000000000000000",
+      "dt_secs": 0,
+      "tau_secs": 1800,
+      "ema_e18": "1000000000000000000"
+    },
+    {
+      "prev_e18": "1000000000000000000",
+      "new_e18": "1200000000000000000",
+      "dt_secs": 300,
+      "tau_secs": 1800,
+      "ema_e18": "1028571400000000000"
+    },
+    {
+      "prev_e18": "1000000000000000000",
+      "new_e18": "800000000000000000",
+      "dt_secs": 300,
+      "tau_secs": 1800,
+      "ema_e18": "971428600000000000"
+    },
+    {
+      "prev_e18": "1000000000000000000",
+      "new_e18": "2000000000000000000",
+      "dt_secs": 0,
+      "tau_secs": 1800,
+      "ema_e18": "1000000000000000000"
+    },
+    {
+      "prev_e18": "1000000000000000000",
+      "new_e18": "2000000000000000000",
+      "dt_secs": 18000,
+      "tau_secs": 1800,
+      "ema_e18": "2000000000000000000"
+    },
+    {
+      "prev_e18": "1000000000000000000",
+      "new_e18": "2000000000000000000",
+      "dt_secs": -5,
+      "tau_secs": 1800,
+      "ema_e18": "1000000000000000000"
+    },
+    {
+      "prev_e18": "5000000000000000000",
+      "new_e18": "1000000000000000000",
+      "dt_secs": 1800,
+      "tau_secs": 1800,
+      "ema_e18": "3000000000000000000"
+    },
+    {
+      "prev_e18": "170141183460469231731687303715884105728",
+      "new_e18": "1",
+      "dt_secs": 60,
+      "tau_secs": 1800,
+      "ema_e18": "164652769164401415254486534672617116246"
+    }
+  ],
+  "exit_value": [
+    {
+      "value_cents": "410842",
+      "reserve_usd_cents": "100000000",
+      "exit_cents": "407493"
+    },
+    {
+      "value_cents": "41084285",
+      "reserve_usd_cents": "100000000",
+      "exit_cents": "22552894"
+    },
+    {
+      "value_cents": "1",
+      "reserve_usd_cents": "1",
+      "exit_cents": "0"
+    },
+    {
+      "value_cents": "5",
+      "reserve_usd_cents": "0",
+      "exit_cents": "0"
+    },
+    {
+      "value_cents": "0",
+      "reserve_usd_cents": "100",
+      "exit_cents": "0"
+    },
+    {
+      "value_cents": "1000000000000000000000000000000",
+      "reserve_usd_cents": "18446744073709551615",
+      "exit_cents": "9223372036769705215"
+    }
+  ]
 }

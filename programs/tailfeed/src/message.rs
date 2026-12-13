@@ -1,8 +1,8 @@
-//! The quote the publisher signs. Little-endian, 117 bytes:
+//! The quote the publisher signs. Little-endian, 118 bytes:
 //!
 //! | bytes   | field                 |
 //! |---------|-----------------------|
-//! | 0..8    | tag `TAILFD02`        |
+//! | 0..8    | tag `TAILFD03`        |
 //! | 8..40   | Tailfeed program id   |
 //! | 40..72  | token mint            |
 //! | 72..80  | price mantissa (u64)  |
@@ -12,6 +12,7 @@
 //! | 100..108| last trade, unix secs (0 if CoinGecko gave none) |
 //! | 108..116| time the signer read CoinGecko, unix secs |
 //! | 116     | token decimals, as CoinGecko reports them |
+//! | 117     | token risk flags from CoinGecko token info (see `risk`) |
 //!
 //! The decimals are signed with the price so a reader values base units
 //! without trusting whoever calls it, and without the mint account, which
@@ -32,6 +33,7 @@ pub struct Quote {
     pub last_trade_ts: i64,
     pub observed_ts: i64,
     pub decimals: u8,
+    pub risk_flags: u8,
 }
 
 fn u64_at(b: &[u8], at: usize) -> u64 {
@@ -57,6 +59,7 @@ impl Quote {
             last_trade_ts: i64_at(bytes, 100),
             observed_ts: i64_at(bytes, 108),
             decimals: bytes[116],
+            risk_flags: bytes[117],
         })
     }
 
@@ -72,6 +75,7 @@ impl Quote {
         out[100..108].copy_from_slice(&self.last_trade_ts.to_le_bytes());
         out[108..116].copy_from_slice(&self.observed_ts.to_le_bytes());
         out[116] = self.decimals;
+        out[117] = self.risk_flags;
         out
     }
 }

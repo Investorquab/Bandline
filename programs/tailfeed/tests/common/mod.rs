@@ -158,6 +158,7 @@ pub fn quote(mint: Pubkey, price: u64, observed_ts: i64) -> Quote {
         last_trade_ts: observed_ts - 5,
         observed_ts,
         decimals: 6,
+        risk_flags: 0,
     }
 }
 

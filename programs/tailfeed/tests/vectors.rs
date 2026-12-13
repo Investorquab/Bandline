@@ -27,6 +27,7 @@ fn shared_vectors_match() {
             last_trade_ts: s("last_trade_ts").parse().unwrap(),
             observed_ts: s("observed_ts").parse().unwrap(),
             decimals: q["decimals"].as_u64().unwrap() as u8,
+            risk_flags: q["risk_flags"].as_u64().unwrap() as u8,
         };
         let bytes = quote.to_bytes();
         assert_eq!(hex(&bytes), s("hex"), "{}", s("name"));
@@ -49,6 +50,21 @@ fn shared_vectors_match() {
             math::to_e18(p, e["expo"].as_i64().unwrap() as i32),
             Some(want)
         );
+    }
+    let n = |x: &serde_json::Value| -> u128 { x.as_str().unwrap().parse().unwrap() };
+    for e in v["ema_step"].as_array().unwrap() {
+        let got = math::ema_step(
+            n(&e["prev_e18"]),
+            n(&e["new_e18"]),
+            e["dt_secs"].as_i64().unwrap(),
+            e["tau_secs"].as_i64().unwrap(),
+        );
+        assert_eq!(got, n(&e["ema_e18"]), "{e}");
+    }
+    for e in v["exit_value"].as_array().unwrap() {
+        let r: u64 = e["reserve_usd_cents"].as_str().unwrap().parse().unwrap();
+        let got = math::exit_value_cents(n(&e["value_cents"]), r);
+        assert_eq!(got, n(&e["exit_cents"]), "{e}");
     }
     let sizes = &v["account_sizes"];
     assert_eq!(8 + Feed::INIT_SPACE as u64, sizes["feed"].as_u64().unwrap());

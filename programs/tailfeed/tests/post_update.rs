@@ -286,3 +286,42 @@ fn feed_is_one_per_mint() {
     );
     assert!(res.is_err(), "a second feed for the same mint must fail");
 }
+
+#[test]
+fn keeps_a_thirty_minute_average() {
+    let mut env = setup();
+    env.post_quote(&quote(env.mint, 100_000_000, START_TS))
+        .unwrap();
+    // The first post starts the average at the price.
+    assert_eq!(env.feed_state().ema_e18, 1_000_000_000_000_000_000);
+
+    // A +20% move 300 seconds later moves the average by 300 / 2,100 of the
+    // gap: 1.0 + 0.2 * 0.142857 = 1.0285714.
+    set_time(&mut env.svm, START_TS + 300);
+    env.post_quote(&quote(env.mint, 120_000_000, START_TS + 300))
+        .unwrap();
+    assert_eq!(env.feed_state().ema_e18, 1_028_571_400_000_000_000);
+}
+
+#[test]
+fn stores_the_signed_risk_flags() {
+    let mut env = setup();
+    let mut q = quote(env.mint, 4_127_000, START_TS);
+    q.risk_flags = tailfeed::risk::MINT_AUTHORITY | tailfeed::risk::HONEYPOT_UNKNOWN;
+    env.post_quote(&q).unwrap();
+    assert_eq!(
+        env.feed_state().risk_flags,
+        tailfeed::risk::MINT_AUTHORITY | tailfeed::risk::HONEYPOT_UNKNOWN
+    );
+}
+
+#[test]
+fn refuses_risk_flags_that_mean_nothing() {
+    let mut env = setup();
+    let mut q = quote(env.mint, 4_127_000, START_TS);
+    q.risk_flags = 1 << 3; // not a defined flag
+    assert_err(env.post_quote(&q), E::BadQuote);
+    // Reported and unknown for the same check cannot both be true.
+    q.risk_flags = tailfeed::risk::HONEYPOT | tailfeed::risk::HONEYPOT_UNKNOWN;
+    assert_err(env.post_quote(&q), E::BadQuote);
+}

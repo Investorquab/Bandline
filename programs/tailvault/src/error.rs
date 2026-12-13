@@ -17,6 +17,12 @@ pub enum VaultError {
     BorrowTooLarge,
     #[msg("The numbers are too large to compute")]
     MathOverflow,
+    // Added after the first three refusals were published; new codes go last
+    // so existing error numbers stay the same.
+    #[msg("The price is too far from its 30-minute average to lend against")]
+    PriceMovingFast,
+    #[msg("CoinGecko reports that the token's issuer can still mint or freeze it, or that it can't be sold")]
+    TokenRisk,
 }
 
 impl From<Refusal> for VaultError {
@@ -26,6 +32,8 @@ impl From<Refusal> for VaultError {
             Refusal::Stale { .. } => VaultError::FeedStale,
             Refusal::ThinLiquidity { .. } => VaultError::ThinLiquidity,
             Refusal::BandTooWide { .. } => VaultError::BandTooWide,
+            Refusal::MovingFast { .. } => VaultError::PriceMovingFast,
+            Refusal::TokenRisk { .. } => VaultError::TokenRisk,
             Refusal::BadPrice => VaultError::BadPrice,
         }
     }

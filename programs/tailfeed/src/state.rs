@@ -42,5 +42,10 @@ pub struct Feed {
     pub updates: u64,
     /// Token decimals, signed with each quote. Fixed after the first post.
     pub decimals: u8,
+    /// Token risk flags from the latest quote (see `risk`).
+    pub risk_flags: u8,
+    /// Time-weighted moving average of the price, 18 decimals (USD),
+    /// updated on every post with a 30-minute time constant.
+    pub ema_e18: u128,
     pub bump: u8,
 }

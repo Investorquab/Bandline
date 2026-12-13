@@ -1,6 +1,12 @@
 //! Tailvault: a demo consumer of Tailfeed. It answers one question, "would
 //! this loan be allowed against this collateral right now?", using the feed
 //! and its own policy. It holds no funds and moves none.
+//!
+//! Collateral is valued at what selling all of it into the token's pool
+//! would return, at the lower of the price band and the moving average's
+//! band. So a position worth $1M at the quoted price, in a pool holding
+//! $1M, counts as about $333K, and a pool pushed up in the last minutes
+//! doesn't raise the limit until the average catches up.
 
 pub mod constants;
 pub mod error;
@@ -34,18 +40,25 @@ pub mod tailvault {
             max_age_secs: MAX_PRICE_AGE_SECS,
             min_reserve_usd: MIN_RESERVE_USD,
             max_band_bps: MAX_BAND_BPS,
+            max_ema_gap_bps: MAX_EMA_GAP_BPS,
+            refuse_risk: REFUSE_RISK,
         };
         let view = reader::check(feed, now, &policy).map_err(|r| {
             msg!("tailvault: refused, {:?}", r);
             error!(VaultError::from(r))
         })?;
 
+        let price = view.cautious_low_e18();
+        let quoted_cents = view
+            .value_cents(collateral_amount, price)
+            .ok_or_else(|| error!(VaultError::MathOverflow))?;
         let value_cents = view
-            .value_cents(collateral_amount, view.low_e18)
+            .exit_value_cents(collateral_amount, price)
             .ok_or_else(|| error!(VaultError::MathOverflow))?;
         let max_cents = value_cents * LTV_BPS / 10_000;
         msg!(
-            "tailvault: collateral worth {} cents at the low edge, limit {} cents, asked {}",
+            "tailvault: collateral {} cents at the cautious price, {} cents if sold into the pool, limit {} cents, asked {}",
+            quoted_cents,
             value_cents,
             max_cents,
             borrow_usd_cents
@@ -60,8 +73,11 @@ pub mod tailvault {
             collateral_amount,
             borrow_usd_cents,
             max_borrow_usd_cents: max_cents.min(u64::MAX as u128) as u64,
+            quoted_value_usd_cents: quoted_cents.min(u64::MAX as u128) as u64,
+            exit_value_usd_cents: value_cents.min(u64::MAX as u128) as u64,
             price_age_secs: view.age_secs,
             band_bps: view.band_bps,
+            ema_gap_bps: view.ema_gap_bps,
         });
         Ok(())
     }
@@ -80,6 +96,11 @@ pub struct BorrowAllowed {
     pub collateral_amount: u64,
     pub borrow_usd_cents: u64,
     pub max_borrow_usd_cents: u64,
+    /// The collateral at the cautious price, before the sale's impact.
+    pub quoted_value_usd_cents: u64,
+    /// What selling it into the pool would return, the basis of the limit.
+    pub exit_value_usd_cents: u64,
     pub price_age_secs: i64,
     pub band_bps: u32,
+    pub ema_gap_bps: u64,
 }

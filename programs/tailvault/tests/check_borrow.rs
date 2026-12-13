@@ -126,16 +126,22 @@ fn setup_with(band_ref_trade_usd: u32) -> Env {
 impl Env {
     /// Posts $0.04127 with the given reserve, read from CoinGecko at `observed_ts`.
     fn post(&mut self, reserve_usd_cents: u64, observed_ts: i64) {
+        self.post_with(4_127_000, reserve_usd_cents, observed_ts, 0);
+    }
+
+    /// Posts a price (8 decimals) and the token's risk flags.
+    fn post_with(&mut self, price: u64, reserve_usd_cents: u64, observed_ts: i64, risk_flags: u8) {
         let q = Quote {
             program_id: tailfeed::ID,
             mint: self.mint,
-            price: 4_127_000,
+            price,
             expo: -8,
             reserve_usd_cents,
             volume_24h_usd_cents: 0,
             last_trade_ts: observed_ts,
             observed_ts,
             decimals: 6,
+            risk_flags,
         };
         let msg = q.to_bytes();
         let sig = self.publisher.sign(&msg).to_bytes();
@@ -197,13 +203,14 @@ fn assert_refused(res: Result<(), String>, e: VaultError) {
 }
 
 // 100,000 tokens (6 decimals) at $0.04127 = $4,127. With a $1M reserve the
-// band is 45 bps, so the low edge is $4,108.42 and 40% of it is $1,643.36.
+// band is 45 bps, so the low edge is $4,108.42. Selling that into a pool
+// with $500,000 on each side returns $4,074.93, and 40% of it is $1,629.97.
 
 #[test]
 fn allows_a_loan_inside_the_limit() {
     let mut env = setup();
     env.post(100_000_000, T0);
-    env.check(100_000_000_000, 164_336).unwrap();
+    env.check(100_000_000_000, 162_997).unwrap();
 }
 
 #[test]
@@ -211,7 +218,7 @@ fn refuses_a_loan_over_the_limit() {
     let mut env = setup();
     env.post(100_000_000, T0);
     assert_refused(
-        env.check(100_000_000_000, 164_337),
+        env.check(100_000_000_000, 162_998),
         VaultError::BorrowTooLarge,
     );
 }
@@ -234,10 +241,7 @@ fn refuses_a_stale_price() {
 fn refuses_thin_liquidity() {
     let mut env = setup();
     env.post(2_400_000, T0); // $24,000 reserve, under the $25,000 floor
-    assert_refused(
-        env.check(100_000_000_000, 100),
-        VaultError::ThinLiquidity,
-    );
+    assert_refused(env.check(100_000_000_000, 100), VaultError::ThinLiquidity);
 }
 
 #[test]
@@ -269,6 +273,81 @@ fn refuses_a_feed_owned_by_another_program() {
 fn values_collateral_with_the_signed_decimals() {
     let mut env = setup();
     env.post(100_000_000, T0);
-    assert_refused(env.check(100_000_000_000, 100_000_000), VaultError::BorrowTooLarge);
-    env.check(100_000_000_000, 164_336).unwrap();
+    assert_refused(
+        env.check(100_000_000_000, 100_000_000),
+        VaultError::BorrowTooLarge,
+    );
+    env.check(100_000_000_000, 162_997).unwrap();
+}
+
+/// A position worth half the pool would move the price a long way on the way
+/// out. 10 million tokens quote at $410,842 but sell for about $225,529, so
+/// the vault lends 40% of the second figure, not the first.
+#[test]
+fn values_a_large_position_at_what_it_would_sell_for() {
+    let mut env = setup();
+    env.post(100_000_000, T0);
+    env.check(10_000_000_000_000, 9_021_157).unwrap();
+    assert_refused(
+        env.check(10_000_000_000_000, 9_021_158),
+        VaultError::BorrowTooLarge,
+    );
+    // The size-blind limit would have been 40% of $410,842.
+    assert_refused(
+        env.check(10_000_000_000_000, 16_433_714),
+        VaultError::BorrowTooLarge,
+    );
+}
+
+/// Pump and borrow: a 15% jump inside the guard is accepted by the feed, but
+/// the vault prices collateral at the lower of the new price and the 30-minute
+/// average, so the jump does not raise the limit by 15%.
+#[test]
+fn lends_against_the_average_after_a_jump() {
+    let mut env = setup();
+    env.post(100_000_000, T0);
+    set_time(&mut env.svm, T0 + 301);
+    env.post_with(4_746_050, 100_000_000, T0 + 301, 0);
+    env.check(100_000_000_000, 166_470).unwrap();
+    assert_refused(
+        env.check(100_000_000_000, 166_471),
+        VaultError::BorrowTooLarge,
+    );
+}
+
+/// A 29% jump passes the feed's 30% guard, but it sits 2,385 bps from the
+/// average, past the vault's 2,000, so the vault waits it out.
+#[test]
+fn refuses_a_price_far_from_its_average() {
+    let mut env = setup();
+    env.post(100_000_000, T0);
+    set_time(&mut env.svm, T0 + 301);
+    env.post_with(5_323_830, 100_000_000, T0 + 301, 0);
+    assert_refused(env.check(100_000_000_000, 100), VaultError::PriceMovingFast);
+}
+
+#[test]
+fn refuses_a_token_whose_supply_can_still_be_minted() {
+    let mut env = setup();
+    env.post_with(4_127_000, 100_000_000, T0, tailfeed::risk::MINT_AUTHORITY);
+    assert_refused(env.check(100_000_000_000, 100), VaultError::TokenRisk);
+}
+
+#[test]
+fn refuses_a_token_reported_as_a_honeypot() {
+    let mut env = setup();
+    env.post_with(4_127_000, 100_000_000, T0, tailfeed::risk::HONEYPOT);
+    assert_refused(env.check(100_000_000_000, 100), VaultError::TokenRisk);
+}
+
+/// Unknown answers are recorded but do not block the loan: the vault refuses
+/// only what CoinGecko reported.
+#[test]
+fn lends_when_the_risk_checks_are_unknown() {
+    let mut env = setup();
+    let unknown = tailfeed::risk::MINT_AUTHORITY_UNKNOWN
+        | tailfeed::risk::FREEZE_AUTHORITY_UNKNOWN
+        | tailfeed::risk::HONEYPOT_UNKNOWN;
+    env.post_with(4_127_000, 100_000_000, T0, unknown);
+    env.check(100_000_000_000, 162_997).unwrap();
 }
