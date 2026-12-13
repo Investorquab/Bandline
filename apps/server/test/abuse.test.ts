@@ -158,6 +158,21 @@ describe("abuse of the public API", () => {
     expect(chainCounts.posts).toBe(3);
   });
 
+  it("does not give a new allowance to a made-up forwarded address", async () => {
+    await open({ pullsPerIpPerMin: 2 });
+    const mint = tokens[0]?.mint ?? "";
+    // The proxy appends the real address; the client controls everything before it.
+    const statuses: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      const res = await fetch(`${base}/api/quote?mint=${mint}`, {
+        headers: { "x-forwarded-for": `203.0.113.${i}, 198.51.100.7` },
+      });
+      statuses.push(res.status);
+    }
+    expect(statuses.filter((s) => s === 200)).toHaveLength(4);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(4);
+  });
+
   it("serves a burst of quotes for one token from one CoinGecko read", async () => {
     await open();
     const mint = tokens[0]?.mint ?? "";

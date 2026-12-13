@@ -84,11 +84,16 @@ async function readJson(req: IncomingMessage, limit = 4096): Promise<Record<stri
   }
 }
 
+/**
+ * The visitor's address. Behind one reverse proxy (TRUST_PROXY=1) that is
+ * the last X-Forwarded-For entry, the one the proxy added: everything
+ * before it is whatever the client sent.
+ */
 function clientIp(req: IncomingMessage, trustProxy: boolean): string {
   if (trustProxy) {
     const fwd = req.headers["x-forwarded-for"];
-    const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
-    if (first) return first;
+    const last = (Array.isArray(fwd) ? fwd.join(",") : fwd)?.split(",").pop()?.trim();
+    if (last) return last;
   }
   return req.socket.remoteAddress ?? "unknown";
 }
