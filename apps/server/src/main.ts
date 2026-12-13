@@ -74,7 +74,9 @@ async function main() {
     cluster,
     keeper: cfg.keeper,
   });
-  server.listen(cfg.port, () => console.log(`tailfeed server on port ${cfg.port}, ${tokens.length} tokens`));
+  server.listen(cfg.port, cfg.host, () =>
+    console.log(`tailfeed server on ${cfg.host}:${cfg.port}, ${tokens.length} tokens`),
+  );
 
   if (cfg.keeper.enabled) {
     let running = false;

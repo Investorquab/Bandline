@@ -10,6 +10,7 @@ export interface Config {
   relayer: Keypair;
   dataDir: string;
   port: number;
+  host: string;
   trustProxy: boolean;
   webDist: string;
   keeper: {
@@ -72,6 +73,7 @@ export function loadConfig(env: Env = process.env): Config {
     relayer,
     dataDir: env.DATA_DIR || "./data",
     port: num(env, "PORT", 8787),
+    host: env.HOST || "127.0.0.1",
     trustProxy: env.TRUST_PROXY === "1",
     webDist: env.WEB_DIST ?? "",
     keeper: {
