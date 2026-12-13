@@ -53,7 +53,8 @@ pub fn handle_post_update(ctx: Context<PostUpdate>) -> Result<()> {
     );
 
     let new_px = match to_e18(q.price, q.expo) {
-        Some(p) if q.price > 0 => p,
+        // Zero at 18 decimals would read as no price and as an endless move.
+        Some(p) if p > 0 => p,
         _ => return err!(TailfeedError::BadPrice),
     };
 

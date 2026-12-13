@@ -10,7 +10,7 @@ use common::*;
 use litesvm::LiteSVM;
 use solana_keypair::Keypair;
 use solana_signer::Signer;
-
+use tailfeed::error::TailfeedError as E;
 
 /// A freshly deployed, not yet initialized Tailfeed whose upgrade authority is `deployer`.
 fn fresh(deployer: &Pubkey) -> LiteSVM {
@@ -117,4 +117,14 @@ fn an_immutable_program_cannot_be_initialized_by_anyone() {
         &[init_ix(&k.pubkey(), pubkey_of(&key_from(7)))]
     )
     .is_err());
+}
+
+/// F-6: a price so small that it scales to zero at 18 decimals was stored,
+/// which made the next post look like an infinite move and lent at zero.
+#[test]
+fn refuses_price_that_scales_to_zero() {
+    let mut env = setup();
+    let mut q = quote(env.mint, 5, START_TS);
+    q.expo = -30;
+    assert_err(env.post_quote(&q), E::BadPrice);
 }
