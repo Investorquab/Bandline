@@ -5,7 +5,7 @@ import { customCode, errorName, FEED_ERRORS, VAULT_ERRORS } from "../src/chain.j
 import { CoinGeckoError, coinGecko } from "../src/coingecko.js";
 import { quoteFrom } from "../src/quoter.js";
 import { KeyedLock, RateLimit } from "../src/ratelimit.js";
-import { pickTokens } from "../src/tokens.js";
+import { chooseTokens, pickTokens } from "../src/tokens.js";
 import { FakeCoinGecko } from "./fake-coingecko.js";
 
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -171,5 +171,42 @@ describe("rate limits and locks", () => {
     });
     await Promise.all([slow, fast]);
     expect(order).toEqual([1, 2]);
+  });
+});
+
+describe("choosing the full list", () => {
+  const pool = (mint: string, reserve: number) => ({
+    mint,
+    symbol: mint.slice(0, 3),
+    name: "",
+    decimals: 6,
+    imageUrl: null,
+    poolReserveUsd: reserve,
+    poolName: "",
+  });
+  const opts = {
+    count: 2,
+    minReserveUsd: 30_000,
+    maxReserveUsd: 1e9,
+    thinCount: 2,
+    thinMinUsd: 2_000,
+    floorUsd: 25_000,
+  };
+
+  it("adds thin tokens from new pools under the vault floor, without repeats", () => {
+    const m = Array.from({ length: 6 }, () => Keypair.generate().publicKey.toBase58());
+    const trending = [
+      pool(m[0] as string, 50_000),
+      pool(m[1] as string, 900_000),
+      pool(m[2] as string, 70_000),
+    ];
+    const fresh = [
+      pool(m[0] as string, 10_000), // already picked
+      pool(m[3] as string, 1_000), // below the thin minimum
+      pool(m[4] as string, 8_000),
+      pool(m[5] as string, 26_000), // above the floor
+    ];
+    expect(chooseTokens(trending, fresh, opts).map((t) => t.mint)).toEqual([m[0], m[1], m[4]]);
+    expect(chooseTokens(trending, fresh, { ...opts, thinCount: 0 })).toHaveLength(2);
   });
 });

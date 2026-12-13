@@ -28,6 +28,8 @@ export interface PoolToken {
 export interface CoinGeckoClient {
   tokenPrices(mints: string[]): Promise<Map<string, TokenSnapshot>>;
   trendingTokens(pages: number): Promise<PoolToken[]>;
+  /** Base tokens of the newest Solana pools: where thin liquidity is easy to find. */
+  newTokens(pages: number): Promise<PoolToken[]>;
 }
 
 export class CoinGeckoError extends Error {
@@ -57,6 +59,30 @@ export function coinGecko(
       throw new CoinGeckoError(`CoinGecko answered ${res.status} for ${path.split("?")[0]}`, res.status);
     }
     return res.json();
+  }
+
+  async function poolTokens(path: string, pages: number): Promise<PoolToken[]> {
+    const tokens: PoolToken[] = [];
+    for (let page = 1; page <= pages; page++) {
+      const body = (await get(`${path}&page=${page}`)) as PoolsBody;
+      const included = new Map((body.included ?? []).map((t) => [t.id, t]));
+      for (const pool of body.data ?? []) {
+        const baseId = pool.relationships?.base_token?.data?.id;
+        if (!baseId) continue;
+        const t = included.get(baseId);
+        const mint = t?.attributes?.address ?? baseId.replace(/^solana_/, "");
+        tokens.push({
+          mint,
+          symbol: t?.attributes?.symbol ?? "",
+          name: t?.attributes?.name ?? "",
+          decimals: Number(t?.attributes?.decimals ?? 0),
+          imageUrl: t?.attributes?.image_url ?? null,
+          poolReserveUsd: Number(pool.attributes?.reserve_in_usd ?? 0),
+          poolName: pool.attributes?.name ?? "",
+        });
+      }
+    }
+    return tokens;
   }
 
   return {
@@ -93,35 +119,17 @@ export function coinGecko(
       return out;
     },
 
-    async trendingTokens(pages) {
-      const tokens: PoolToken[] = [];
-      for (let page = 1; page <= pages; page++) {
-        const body = (await get(
-          `/onchain/networks/solana/trending_pools?include=base_token&duration=24h&page=${page}`,
-        )) as TrendingBody;
-        const included = new Map((body.included ?? []).map((t) => [t.id, t]));
-        for (const pool of body.data ?? []) {
-          const baseId = pool.relationships?.base_token?.data?.id;
-          if (!baseId) continue;
-          const t = included.get(baseId);
-          const mint = t?.attributes?.address ?? baseId.replace(/^solana_/, "");
-          tokens.push({
-            mint,
-            symbol: t?.attributes?.symbol ?? "",
-            name: t?.attributes?.name ?? "",
-            decimals: Number(t?.attributes?.decimals ?? 0),
-            imageUrl: t?.attributes?.image_url ?? null,
-            poolReserveUsd: Number(pool.attributes?.reserve_in_usd ?? 0),
-            poolName: pool.attributes?.name ?? "",
-          });
-        }
-      }
-      return tokens;
+    trendingTokens(pages) {
+      return poolTokens("/onchain/networks/solana/trending_pools?include=base_token&duration=24h", pages);
+    },
+
+    newTokens(pages) {
+      return poolTokens("/onchain/networks/solana/new_pools?include=base_token", pages);
     },
   };
 }
 
-interface TrendingBody {
+interface PoolsBody {
   data?: {
     attributes?: { name?: string; reserve_in_usd?: string | null };
     relationships?: { base_token?: { data?: { id?: string } } };

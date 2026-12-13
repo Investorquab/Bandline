@@ -1,6 +1,6 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, join, normalize, resolve, sep } from "node:path";
 import { PublicKey } from "@solana/web3.js";
 import {
   check,
@@ -21,6 +21,7 @@ export interface ApiOptions {
   pullsPerIpPerMin: number;
   pullsPerMin: number;
   cluster: string;
+  keeper?: { intervalSecs: number; heartbeatSecs: number; moveBps: number; enabled: boolean };
 }
 
 const TYPES: Record<string, string> = {
@@ -136,6 +137,7 @@ export function createApi(opts: ApiOptions) {
           }
         : null,
       vaultPolicy: VAULT_POLICY,
+      keeper: opts.keeper ?? null,
       tokens: feeder.tokens.map((t) => {
         const feed = onchain.get(t.mint) ?? null;
         const verdict = feed
@@ -171,7 +173,18 @@ export function createApi(opts: ApiOptions) {
     if (path === "/api/feeds" && req.method === "GET") return send(res, 200, await feeds());
 
     if (path === "/api/stats" && req.method === "GET") {
-      return send(res, 200, { ...feeder.stats, tracked: feeder.tokens.length });
+      return send(res, 200, {
+        ...feeder.stats,
+        now: feeder.clock.nowSecs(),
+        tracked: feeder.tokens.length,
+        landedSecs: feeder.history.landed(),
+      });
+    }
+
+    if (path === "/api/history" && req.method === "GET") {
+      const mint = url.searchParams.get("mint") ?? "";
+      if (!feeder.tracked(mint)) return send(res, 404, { error: "Tailfeed doesn't track that token" });
+      return send(res, 200, { mint, now: feeder.clock.nowSecs(), records: feeder.history.of(mint) });
     }
 
     if (path === "/api/quote" && req.method === "GET") {
@@ -266,12 +279,20 @@ export function createApi(opts: ApiOptions) {
 
   function serveStatic(path: string, res: ServerResponse) {
     if (!webRoot || !existsSync(webRoot)) return send(res, 404, { error: "No web build here" });
-    let file = normalize(join(webRoot, decodeURIComponent(path)));
-    if (!file.startsWith(webRoot)) return send(res, 400, { error: "Bad path" });
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(path);
+    } catch {
+      return send(res, 400, { error: "Bad path" });
+    }
+    if (decoded.includes("\0")) return send(res, 400, { error: "Bad path" });
+    let file = normalize(join(webRoot, decoded));
+    // A sibling folder such as dist-old also starts with webRoot, so check the separator too.
+    if (file !== webRoot && !file.startsWith(webRoot + sep)) return send(res, 400, { error: "Bad path" });
     if (!existsSync(file) || statSync(file).isDirectory()) file = join(webRoot, "index.html");
     if (!existsSync(file)) return send(res, 404, { error: "Not found" });
     const type = TYPES[extname(file)] ?? "application/octet-stream";
-    const immutable = file.includes(`${webRoot}/assets/`);
+    const immutable = file.startsWith(join(webRoot, "assets") + sep);
     res.writeHead(200, {
       "content-type": type,
       "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",

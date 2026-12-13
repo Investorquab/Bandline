@@ -46,7 +46,10 @@ export class FakeCoinGecko {
         res.writeHead(200, { "content-type": "application/json" });
         return res.end(JSON.stringify({ data: { id: "x", type: "simple_token_price", attributes: attrs } }));
       }
-      if (url.pathname === "/api/v3/onchain/networks/solana/trending_pools") {
+      if (
+        url.pathname === "/api/v3/onchain/networks/solana/trending_pools" ||
+        url.pathname === "/api/v3/onchain/networks/solana/new_pools"
+      ) {
         const page = Number(url.searchParams.get("page") ?? "1");
         const entries = page === 1 ? [...this.tokens.entries()] : [];
         res.writeHead(200, { "content-type": "application/json" });

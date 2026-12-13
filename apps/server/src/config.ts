@@ -18,7 +18,14 @@ export interface Config {
     heartbeatSecs: number;
     moveBps: number;
   };
-  pick: { count: number; minReserveUsd: number; maxReserveUsd: number; fixed: string[] };
+  pick: {
+    count: number;
+    minReserveUsd: number;
+    maxReserveUsd: number;
+    thinCount: number;
+    thinMinUsd: number;
+    fixed: string[];
+  };
   limits: { perIpPerMin: number; perMin: number };
 }
 
@@ -77,6 +84,8 @@ export function loadConfig(env: Env = process.env): Config {
       count: Math.min(100, Math.max(1, num(env, "PICK_COUNT", 24))),
       minReserveUsd: num(env, "PICK_MIN_RESERVE_USD", 30_000),
       maxReserveUsd: num(env, "PICK_MAX_RESERVE_USD", 20_000_000),
+      thinCount: Math.min(10, Math.max(0, num(env, "PICK_THIN_COUNT", 3))),
+      thinMinUsd: num(env, "PICK_THIN_MIN_RESERVE_USD", 2_000),
       fixed: (env.TOKENS ?? "")
         .split(",")
         .map((s) => s.trim())

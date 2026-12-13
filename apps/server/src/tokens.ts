@@ -42,6 +42,30 @@ export function pickTokens(pools: PoolToken[], count: number, minReserveUsd: num
   return picked;
 }
 
+/**
+ * The full list: long-tail tokens from trending pools, plus a few with thin
+ * liquidity from new pools (under `floorUsd`), so the page can show the
+ * reserve floor refusing a loan on live data.
+ */
+export function chooseTokens(
+  trending: PoolToken[],
+  fresh: PoolToken[],
+  opts: {
+    count: number;
+    minReserveUsd: number;
+    maxReserveUsd: number;
+    thinCount: number;
+    thinMinUsd: number;
+    floorUsd: number;
+  },
+): TrackedToken[] {
+  const main = pickTokens(trending, opts.count, opts.minReserveUsd, opts.maxReserveUsd);
+  const taken = new Set(main.map((t) => t.mint));
+  const thinPool = fresh.filter((p) => !taken.has(p.mint) && p.poolReserveUsd < opts.floorUsd);
+  const thin = opts.thinCount > 0 ? pickTokens(thinPool, opts.thinCount, opts.thinMinUsd, opts.floorUsd) : [];
+  return [...main, ...thin];
+}
+
 export function loadTokens(dataDir: string): TrackedToken[] | null {
   try {
     const list = JSON.parse(readFileSync(join(dataDir, "tokens.json"), "utf8"));

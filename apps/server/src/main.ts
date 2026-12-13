@@ -1,12 +1,14 @@
 import { Connection } from "@solana/web3.js";
+import { VAULT_POLICY } from "@tailfeed/sdk";
 import { createApi } from "./api.js";
 import { Chain } from "./chain.js";
 import { coinGecko } from "./coingecko.js";
 import { loadConfig } from "./config.js";
-import { Feeder } from "./feeder.js";
-import { loadTokens, pickTokens, saveTokens, type TrackedToken } from "./tokens.js";
+import { Feeder, systemClock } from "./feeder.js";
+import { History } from "./history.js";
+import { chooseTokens, loadTokens, saveTokens, type TrackedToken } from "./tokens.js";
 
-async function chooseTokens(cfg: ReturnType<typeof loadConfig>, cg: ReturnType<typeof coinGecko>) {
+async function initialTokens(cfg: ReturnType<typeof loadConfig>, cg: ReturnType<typeof coinGecko>) {
   if (cfg.pick.fixed.length > 0) {
     return cfg.pick.fixed.map<TrackedToken>((mint) => ({
       mint,
@@ -18,10 +20,14 @@ async function chooseTokens(cfg: ReturnType<typeof loadConfig>, cg: ReturnType<t
   }
   const saved = loadTokens(cfg.dataDir);
   if (saved && saved.length > 0) return saved;
-  const pools = await cg.trendingTokens(5);
-  const picked = pickTokens(pools, cfg.pick.count, cfg.pick.minReserveUsd, cfg.pick.maxReserveUsd);
+  const trending = await cg.trendingTokens(5);
+  const fresh = cfg.pick.thinCount > 0 ? await cg.newTokens(3) : [];
+  const picked = chooseTokens(trending, fresh, {
+    ...cfg.pick,
+    floorUsd: VAULT_POLICY.minReserveUsd,
+  });
   saveTokens(cfg.dataDir, picked);
-  console.log(`picked ${picked.length} tokens from CoinGecko trending Solana pools`);
+  console.log(`picked ${picked.length} tokens from CoinGecko trending and new Solana pools`);
   return picked;
 }
 
@@ -30,8 +36,15 @@ async function main() {
   const conn = new Connection(cfg.rpcUrl, "confirmed");
   const cg = coinGecko(cfg.cgBase, cfg.cgHeader, cfg.cgKey);
   const chain = new Chain(conn, cfg.relayer);
-  const tokens = await chooseTokens(cfg, cg);
-  const feeder = new Feeder(chain, cg, cfg.publisher, tokens);
+  const tokens = await initialTokens(cfg, cg);
+  const history = new History(cfg.dataDir);
+  const feeder = new Feeder(chain, cg, cfg.publisher, tokens, systemClock, history);
+  for (const sig of ["SIGINT", "SIGTERM"] as const) {
+    process.on(sig, () => {
+      history.saveNow();
+      process.exit(0);
+    });
+  }
   await feeder.refreshConfig();
 
   const cluster = cfg.rpcUrl.includes("devnet")
@@ -46,6 +59,7 @@ async function main() {
     pullsPerIpPerMin: cfg.limits.perIpPerMin,
     pullsPerMin: cfg.limits.perMin,
     cluster,
+    keeper: cfg.keeper,
   });
   server.listen(cfg.port, () => console.log(`tailfeed server on port ${cfg.port}, ${tokens.length} tokens`));
 

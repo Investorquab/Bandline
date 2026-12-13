@@ -273,5 +273,19 @@ describe.skipIf(!hasValidator())("end to end on a local validator", () => {
       expect(await json(r3)).toMatchObject({ allowed: true });
       expect((await json(fetch(`${base}/api/stats`))).borrowChecks.allowed).toBe(1);
     }, 30_000);
+
+    it("keeps each token's posts and held-back moves for the chart", async () => {
+      const body = await json(fetch(`${base}/api/history?mint=${liquid}`));
+      const kinds = body.records.map((r: { kind: string }) => r.kind);
+      expect(kinds).toContain("post");
+      expect(kinds).toContain("held");
+      const post = body.records.find((r: { kind: string }) => r.kind === "post");
+      expect(post.signature).toMatch(/^[1-9A-HJ-NP-Za-km-z]{60,90}$/);
+      expect(post.bandBps).toBeGreaterThan(0);
+      const stats = await json(fetch(`${base}/api/stats`));
+      expect(stats.landedSecs.samples).toBeGreaterThan(0);
+      expect(stats.landedSecs.median).toBeGreaterThanOrEqual(0);
+      expect((await fetch(`${base}/api/history?mint=nope`)).status).toBe(404);
+    }, 30_000);
   });
 });

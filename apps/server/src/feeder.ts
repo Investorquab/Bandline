@@ -1,8 +1,9 @@
 import { PublicKey } from "@solana/web3.js";
-import { type Feed, type Config as FeedConfig, moveBps, toE18 } from "@tailfeed/sdk";
+import { bandBps, type Feed, type Config as FeedConfig, moveBps, toE18 } from "@tailfeed/sdk";
 import type { Chain } from "./chain.js";
 import { PostError } from "./chain.js";
 import type { CoinGeckoClient, TokenSnapshot } from "./coingecko.js";
+import { History, type PostRecord } from "./history.js";
 import { quoteFrom } from "./quoter.js";
 import { KeyedLock } from "./ratelimit.js";
 import { emptyStatus, type MintStatus, Stats } from "./state.js";
@@ -38,6 +39,7 @@ export class Feeder {
     readonly publisher: import("@solana/web3.js").Keypair,
     public tokens: TrackedToken[],
     readonly clock: Clock = systemClock,
+    readonly history: History = new History(),
   ) {}
 
   tracked(mint: string): TrackedToken | undefined {
@@ -99,6 +101,26 @@ export class Feeder {
         return { kind: "no_price" };
       }
 
+      const quote = q.signed.quote;
+      const band = bandBps(quote.reserveUsdCents, cfg.bandBaseBps, cfg.bandRefTradeUsd);
+      const record = (
+        kind: PostRecord["kind"],
+        at: number,
+        signature: string | null,
+        mv: number | null,
+      ): PostRecord => ({
+        kind,
+        observedTs,
+        at,
+        price: quote.price.toString(),
+        expo: quote.expo,
+        bandBps: band,
+        reserveUsdCents: quote.reserveUsdCents.toString(),
+        moveBps: mv,
+        source: opts.source,
+        signature,
+      });
+
       const hasPrice = feed !== null && feed.updates > 0n;
       let moved: number | null = null;
       if (hasPrice && feed) {
@@ -113,6 +135,7 @@ export class Feeder {
           st.coolingUntil = until;
           st.coolingMoveBps = moved;
           this.stats.bump(this.stats.heldBack, "PriceJumped");
+          this.history.add(mint, record("held", now, null, moved));
           return { kind: "held_back", why: "cooling", moveBps: moved, until };
         }
         if (!opts.force) {
@@ -127,6 +150,7 @@ export class Feeder {
       }
       try {
         const signature = await this.chain.post(q.signed);
+        this.history.add(mint, record("post", this.clock.nowSecs(), signature, moved));
         st.lastPostedAt = now;
         st.lastSignature = signature;
         st.lastError = null;
