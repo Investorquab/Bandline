@@ -1,0 +1,24 @@
+skip_local_validator = true
+
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+tailfeed = "9V6CbyFA3p1VDvnQKFqUpVZ24DH3R2vVpxh1iTenE26y"
+tailvault = "HsVpEFnPXMgwfWZDsEsgkcjgUD8dWswZ1bMtpbEVF14x"
+
+[programs.devnet]
+tailfeed = "9V6CbyFA3p1VDvnQKFqUpVZ24DH3R2vVpxh1iTenE26y"
+tailvault = "HsVpEFnPXMgwfWZDsEsgkcjgUD8dWswZ1bMtpbEVF14x"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]

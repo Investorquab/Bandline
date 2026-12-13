@@ -1,0 +1,20 @@
+{
+  "name": "tailfeed",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build",
+    "programs:build": "anchor build --tools-version v1.52 --arch v1",
+    "programs:test": "cargo test --workspace",
+    "check": "pnpm lint && pnpm typecheck && pnpm programs:build && pnpm programs:test && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@anchor-lang/cli": "1.2.2",
+    "@biomejs/biome": "^2.6.11",
+    "typescript": "^5.9.3"
+  }
+}
