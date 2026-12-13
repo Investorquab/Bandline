@@ -2,7 +2,9 @@
 
 **A pull price feed for Solana tokens that no oracle lists, built from CoinGecko's onchain prices.**
 
-Any program can read a Tailfeed account and get a price with a low and high edge, or a plain reason not to use it: the price is stale, the pool is too thin, or the band is too wide. Anyone can post a fresh price, but the program only stores one that the Tailfeed publisher signed from a CoinGecko read seconds earlier, and refuses jumps it can't trust.
+Any program can read a Tailfeed account and get a price with a low and high edge, a 30-minute average kept on chain, the token's mint, freeze and honeypot checks, and what a position would actually sell for in the token's pool. Or it gets a plain reason not to use it: the price is stale, the pool is too thin, the band is too wide, the price just moved fast, or the token can still be minted or frozen. Anyone can post a fresh price, but the program only stores one that the Tailfeed publisher signed from a CoinGecko read seconds earlier, and refuses jumps it can't trust.
+
+The difference from a plain price feed shows on a large position. A $1M position in a token whose pool holds $1M is not worth $1M to a lender: sold into that pool it returns about $333K. Tailfeed's reader values it at that, so the demo lender offers about $133K against it, not $400K.
 
 Built for Superteam's Long Tail hackathon (CoinGecko API x Solana), Trading & Financial Markets track. Runs on Solana devnet.
 
@@ -13,8 +15,8 @@ Built for Superteam's Long Tail hackathon (CoinGecko API x Solana), Trading & Fi
 | Network               | Solana devnet only                                                         |
 | Price source          | CoinGecko API, onchain token price for Solana (pro API)                    |
 | Stack                 | Anchor 1.2.2 programs, TypeScript SDK, Node server, Vite web page          |
-| Tests                 | 38 program, 16 SDK, 17 web, 41 server, all passing; `pnpm check` runs them |
-| Security              | [internal audit](audit.md): 7 findings, all fixed and attacked again       |
+| Tests                 | 58 program, 20 SDK, 18 web, 44 server, all passing; `pnpm check` runs them |
+| Security              | [internal audit](audit.md): 8 findings, all fixed and attacked again       |
 | Licence               | [MIT](LICENSE)                                                             |
 
 ## Contents
@@ -41,16 +43,19 @@ Oracle networks on Solana list a few hundred assets. A token that launched last 
 
 ## What it does
 
-|                 |                                                                                                                                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Feeds           | One account per token mint: price, exponent, band, pool reserve, 24 h volume, last trade time, CoinGecko read time, post time and slot, update count, decimals.                                        |
-| Signed posts    | A post carries a quote signed by the publisher key and checked by Solana's Ed25519 program in the same transaction. Anyone can send it and pay the fee.                                                |
-| Guards on chain | Refuses a quote older than 60 s, from the future, replayed, older than the last one, for another mint or program, or signed by another key. Refuses a move over 30% within 5 minutes of the last post. |
-| Band            | Half-width = 25 bps + the move a $1,000 trade would cause in the pool, about 2 × $1,000 ÷ reserve. A $1M pool gets about 0.45%; a $20K pool about 10%.                                                 |
-| Reader          | A Rust helper and a TypeScript check return the low, mid and high price, or why the feed shouldn't be used, under the reader's own limits.                                                             |
-| Demo lender     | Tailvault values collateral at the low edge, lends up to 40% of that, and refuses stale (over 120 s), thin (under $25K reserve) or wide (over 15%) feeds.                                              |
-| Keeper          | Picks long-tail tokens from CoinGecko's trending Solana pools, plus a few thin ones from new pools, and posts when the price moves 0.5% or every 90 s. Holds back a jump the program would refuse.     |
-| Web page        | Live feed table, one chart per token with the band and limits, "Pull a fresh price", a borrow check against the demo lender, counts, and a page for builders.                                          |
+|                 |                                                                                                                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feeds           | One account per token mint: price, exponent, band, pool reserve, 24 h volume, last trade time, CoinGecko read time, post time and slot, update count, decimals, token risk flags and a 30-minute moving average.                                                                            |
+| Signed posts    | A post carries a quote signed by the publisher key and checked by Solana's Ed25519 program in the same transaction. Anyone can send it and pay the fee.                                                                                                                                     |
+| Guards on chain | Refuses a quote older than 60 s, from the future, replayed, older than the last one, for another mint or program, or signed by another key. Refuses a move over 30% within 5 minutes of the last post, and risk flags with undefined bits.                                                  |
+| Band            | Half-width = 25 bps + the move a $1,000 trade would cause in the pool, about 2 × $1,000 ÷ reserve. A $1M pool gets about 0.45%; a $20K pool about 10%.                                                                                                                                      |
+| Average         | Updated on chain with every post: the new price pulls it `dt / (dt + 30 min)` of the way, and one post counts as 5 minutes at most, so neither a burst of posts nor one post after a quiet spell drags it.                                                                                  |
+| Token checks    | Mint authority, freeze authority and honeypot, from CoinGecko's token info, signed in the quote. Each is reported, clear or unknown; a reader picks which to refuse.                                                                                                                        |
+| Exit value      | What selling a position into the token's pool would return, from the signed reserve: `v × d ÷ (d + v)` with `d` half the reserve. Exact integer math, no overflow.                                                                                                                          |
+| Reader          | A Rust helper and a TypeScript check return the low, mid, high and average price, the cautious low (lower of the band and the average) and the exit value, or why the feed shouldn't be used, under the reader's own limits.                                                                |
+| Demo lender     | Tailvault values collateral at what it would sell for at the cautious low, lends up to 40% of that, and refuses stale (over 120 s), thin (under $25K reserve), wide (over 15%), fast-moving (over 20% from the average) and risky (live mint or freeze authority, reported honeypot) feeds. |
+| Keeper          | Picks long-tail tokens from CoinGecko's trending Solana pools, plus a few thin ones from new pools, and posts when the price moves 0.5% or every 90 s. Holds back a jump the program would refuse.                                                                                          |
+| Web page        | Live feed table, one chart per token with the band and limits, the average and token checks, "Pull a fresh price", a borrow check against the demo lender with what the position sells for at four sizes, counts, and a page for builders.                                                  |
 
 ## How it works
 
@@ -65,7 +70,7 @@ sequenceDiagram
     V->>S: pull or quote for a mint
     S->>CG: onchain token price, reserve, volume
     CG-->>S: price data
-    S->>S: build the 117-byte quote and sign it
+    S->>S: build the 118-byte quote and sign it
     S->>ED: transaction: signature check
     S->>TF: same transaction: post_update
     TF->>TF: read the check from the instructions sysvar, apply guards, write the feed
@@ -80,10 +85,18 @@ The publisher key only signs. It never holds SOL and never sends a transaction, 
 Rust (Anchor), with the reader in `programs/tailfeed`:
 
 ```rust
-let policy = Policy { max_age_secs: 120, min_reserve_usd: 25_000, max_band_bps: 1_500 };
+let policy = Policy {
+    max_age_secs: 120,
+    min_reserve_usd: 25_000,
+    max_band_bps: 1_500,
+    max_ema_gap_bps: 2_000,
+    refuse_risk: risk::MINT_AUTHORITY | risk::FREEZE_AUTHORITY | risk::HONEYPOT,
+};
 let view = reader::check(&ctx.accounts.feed, now, &policy)
     .map_err(|_| error!(MyError::PriceNotUsable))?;
-let value_cents = view.value_cents(amount, view.low_e18).ok_or(error!(MyError::Overflow))?;
+// What the position sells for in the pool, at the lower of the band and the average.
+let price = view.cautious_low_e18();
+let value_cents = view.exit_value_cents(amount, price).ok_or(error!(MyError::Overflow))?;
 ```
 
 Check that the feed account is owned by Tailfeed, sits at the address for its mint, and that `feed.decimals` matches the mint. The builders page on the site has the full accounts struct.
@@ -96,7 +109,10 @@ const verdict = check(decodeFeed(info.data), Math.floor(Date.now() / 1000), {
   maxAgeSecs: 120,
   minReserveUsd: 25_000,
   maxBandBps: 1_500,
+  maxEmaGapBps: 2_000,
+  refuseRisk: RISK.MINT_AUTHORITY | RISK.FREEZE_AUTHORITY | RISK.HONEYPOT,
 });
+// verdict.ok: view.lowE18, view.midE18, view.highE18, view.emaE18; vaultLimit(view, amount)
 ```
 
 ## Server API
@@ -117,6 +133,7 @@ Pulls and quotes are rate limited per address, per minute and per hour, and shar
 
 - **Prices:** `GET /onchain/simple/networks/solana/token_price/{addresses}` with reserve, 24 h volume and market cap. The price, reserve and volume go into every signed quote; the reserve sets the band.
 - **Token choice:** `GET /onchain/networks/solana/trending_pools` picks the long-tail tokens, inside a reserve range, skipping majors and stablecoins. `GET /onchain/networks/solana/new_pools` adds a few thin ones under the demo lender's floor, so the refusal shows on real data.
+- **Token checks:** `GET /onchain/networks/solana/tokens/{address}/info` gives the mint authority, freeze authority and honeypot answer. They are signed into every quote as risk flags, cached for 6 hours per token, and retried after 10 minutes when the read fails.
 - **Token details:** pool responses and `GET /onchain/networks/solana/tokens/multi/{addresses}` give the symbol, name and decimals. A token without decimals is skipped, because the decimals are signed with the price.
 - The key stays in the server's environment and is sent only in the `x-cg-pro-api-key` header. Every screen with prices says "Data by CoinGecko API".
 
@@ -174,7 +191,7 @@ To see the page with made-up tokens on a local validator, with no CoinGecko key 
 pnpm build && pnpm --filter @tailfeed/server local-demo
 ```
 
-It serves the page on http://127.0.0.1:8787. The demo tokens are named TESTA to TESTF; one is thin, one jumps and cools down, one goes stale.
+It serves the page on http://127.0.0.1:8787. The demo tokens are named TESTA to TESTG; one is thin, one jumps and cools down, one goes stale, and one still has a mint authority.
 
 To run against CoinGecko and devnet, copy `apps/server/.env.example` to a file outside the repository, fill it in, and start the server with it:
 
@@ -190,7 +207,7 @@ See [deploy/README.md](deploy/README.md): devnet program deploy and setup, then 
 
 - **Read a feed in your program:** copy the reader call above and set your own policy.
 - **Track another token:** list mints in `TOKENS`, or widen `PICK_COUNT` and the reserve range.
-- **Another price source:** produce the same 117-byte quote (see `packages/sdk/src/quote.ts`) and sign it with the publisher key.
+- **Another price source:** produce the same 118-byte quote (see `packages/sdk/src/quote.ts`) and sign it with the publisher key.
 
 ## Repository layout
 
@@ -208,7 +225,10 @@ audit.md              internal audit
 
 - Devnet only. Not audited by a third party.
 - One publisher key. If it leaks, feeds can carry false prices until the admin sets a new publisher.
-- Prices come from CoinGecko's pool data. Someone who moves a thin pool moves the price; the band, the step limit and the cooldown slow this, but after the cooldown a new step is allowed.
+- Prices come from CoinGecko's pool data. Someone who moves a thin pool moves the price; the band, the step limit, the cooldown and the vault's limit on the gap from the average slow this, but a push held for long enough gets through.
+- The exit value assumes one constant-product pool holding the reported reserve, before fees. Several pools make it cautious; concentrated liquidity can be shallower far from the price, so a very large sale may return less than the estimate.
+- Token checks are CoinGecko's answers, signed by the same publisher key. They don't cover Token-2022 extensions such as transfer fees or a permanent delegate.
+- After a long outage a large real move waits for the average to catch up (about 20 minutes at the keeper's pace for a 50% move) before the demo lender accepts it.
 - A caller can request several quotes within the 60 s age limit and post the one they prefer.
 - Visitors' pulls and quotes stop at hourly caps, so a flood can make them wait until the next hour. The keeper keeps posting.
 - Tailvault only checks a borrow. It holds no funds and makes no loans.
