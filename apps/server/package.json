@@ -1,0 +1,24 @@
+{
+  "name": "@tailfeed/server",
+  "version": "0.1.0",
+  "description": "Signs CoinGecko quotes, posts them for anyone who asks, and keeps the demo feeds fresh",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "init-config": "tsx scripts/init.ts"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.4",
+    "@tailfeed/sdk": "workspace:*",
+    "bs58": "^6.0.0",
+    "tsx": "^4.20.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
