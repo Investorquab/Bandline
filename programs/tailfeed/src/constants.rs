@@ -25,3 +25,8 @@ pub const MAX_CLOCK_SKEW_SECS: i64 = 30;
 /// lands `dt` seconds after the last one moves the average
 /// `dt / (dt + EMA_TIME_CONSTANT_SECS)` of the way to the new price.
 pub const EMA_TIME_CONSTANT_SECS: i64 = 1_800;
+/// Most seconds one post can count toward the average. Past the move
+/// cooldown the feed's jump guard no longer applies, so a post after a quiet
+/// spell must not drag the average with it: it counts as five minutes at
+/// most, about 14% of the way to the new price.
+pub const EMA_MAX_STEP_SECS: i64 = 300;

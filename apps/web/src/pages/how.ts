@@ -192,7 +192,7 @@ export const howPage: Page = (root, store) => {
       row(
         "Moving average",
         `price within ${p.maxEmaGapBps / 100}% of its 30-minute average`,
-        "Borrowing straight after pushing a thin pool up. Collateral is also valued at the lower of the price and the average.",
+        "Borrowing straight after pushing a thin pool up, including after a quiet spell, since one post counts as five minutes at most. Collateral is also valued at the lower of the price and the average.",
       ),
       row(
         "Loan size",

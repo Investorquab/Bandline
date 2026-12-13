@@ -54,10 +54,10 @@ const PPM: u128 = 1_000_000;
 ///
 /// The new price gets weight `dt / (dt + tau)`, so a price that holds for a
 /// time constant moves the average halfway there and a burst of quick posts
-/// barely moves it. With no previous average, or after more than ten time
-/// constants, the average starts again at the new price.
+/// barely moves it. With no previous average the average starts at the new
+/// price. It never restarts after a gap: a long gap only moves it closer.
 pub fn ema_step(prev_e18: u128, new_e18: u128, dt_secs: i64, tau_secs: i64) -> u128 {
-    if prev_e18 == 0 || tau_secs <= 0 || dt_secs >= tau_secs.saturating_mul(10) {
+    if prev_e18 == 0 || tau_secs <= 0 {
         return new_e18;
     }
     let dt = dt_secs.max(0) as u128;
@@ -137,11 +137,28 @@ mod tests {
         );
         // Downward moves too.
         assert_eq!(ema_step(2 * one, one, 1_800, 1_800), one + one / 2);
-        // Idle for ten time constants: start again.
-        assert_eq!(ema_step(one, 3 * one, 18_000, 1_800), 3 * one);
+        // Ten time constants: 10/11 of the way, never a restart.
+        assert_eq!(
+            ema_step(one, 3 * one, 18_000, 1_800),
+            one + 2 * one * 909_090 / 1_000_000
+        );
         // Huge prices don't overflow.
         let big = u128::MAX / 4;
         assert!(ema_step(big, big / 2, 900, 1_800) < big);
+    }
+
+    #[test]
+    fn many_quick_posts_never_outrun_the_average() {
+        // 360 posts five seconds apart cover one time constant. However the
+        // time is split, the average gets no closer than 1 - 1/e of the way
+        // (0.632); rounding down only keeps it further back.
+        let one = 1_000_000_000_000_000_000u128;
+        let mut ema = one;
+        for _ in 0..360 {
+            ema = ema_step(ema, 2 * one, 5, 1_800);
+        }
+        assert!(ema > one + one * 62 / 100);
+        assert!(ema < one + one * 633 / 1_000);
     }
 
     #[test]

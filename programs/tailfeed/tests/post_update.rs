@@ -304,6 +304,21 @@ fn keeps_a_thirty_minute_average() {
 }
 
 #[test]
+fn a_post_after_a_quiet_spell_counts_as_five_minutes() {
+    let mut env = setup();
+    env.post_quote(&quote(env.mint, 100_000_000, START_TS))
+        .unwrap();
+    // Six hours later the jump guard has lapsed and a tenfold price is
+    // accepted, but it moves the average only as far as a post five minutes
+    // later would: 1.0 + 9.0 * 0.142857 = 2.285713.
+    let later = START_TS + 6 * 3_600;
+    set_time(&mut env.svm, later);
+    env.post_quote(&quote(env.mint, 1_000_000_000, later))
+        .unwrap();
+    assert_eq!(env.feed_state().ema_e18, 2_285_713_000_000_000_000);
+}
+
+#[test]
 fn stores_the_signed_risk_flags() {
     let mut env = setup();
     let mut q = quote(env.mint, 4_127_000, START_TS);

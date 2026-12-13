@@ -8,6 +8,7 @@ import {
   decodeConfig,
   decodeFeed,
   ED25519_PROGRAM_ID,
+  EMA_MAX_STEP_SECS,
   EMA_TIME_CONSTANT_SECS,
   ed25519Data,
   emaStep,
@@ -222,19 +223,30 @@ describe("feed and reader", () => {
 
   it("lends against the average after a jump, like the vault", () => {
     const now = 1_800_000_000;
-    // Same numbers as lends_against_the_average_after_a_jump in check_borrow.rs.
-    const ema = emaStep(41_270_000_000_000_000n, 47_460_500_000_000_000n, 301, EMA_TIME_CONSTANT_SECS);
+    // Same numbers as lends_against_the_average_after_a_jump in check_borrow.rs:
+    // the post lands 301 s later and counts as EMA_MAX_STEP_SECS.
+    const ema = emaStep(
+      41_270_000_000_000_000n,
+      47_460_500_000_000_000n,
+      EMA_MAX_STEP_SECS,
+      EMA_TIME_CONSTANT_SECS,
+    );
     const f = decodeFeed(feedBytes({ price: 4_746_050n, ema }));
     const r = check(f, now, VAULT_POLICY);
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.view.emaGapBps).toBe(1_258);
-      expect(vaultLimit(r.view, 100_000_000_000n).maxBorrowCents).toBe(166_470n);
+      expect(vaultLimit(r.view, 100_000_000_000n).maxBorrowCents).toBe(166_461n);
     }
-    const far = emaStep(41_270_000_000_000_000n, 53_238_300_000_000_000n, 301, EMA_TIME_CONSTANT_SECS);
+    const far = emaStep(
+      41_270_000_000_000_000n,
+      53_238_300_000_000_000n,
+      EMA_MAX_STEP_SECS,
+      EMA_TIME_CONSTANT_SECS,
+    );
     expect(check(decodeFeed(feedBytes({ price: 5_323_830n, ema: far })), now, VAULT_POLICY)).toEqual({
       ok: false,
-      refusal: { kind: "moving_fast", gapBps: 2_385 },
+      refusal: { kind: "moving_fast", gapBps: 2_386 },
     });
   });
 });

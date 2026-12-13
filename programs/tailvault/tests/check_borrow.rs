@@ -308,14 +308,14 @@ fn lends_against_the_average_after_a_jump() {
     env.post(100_000_000, T0);
     set_time(&mut env.svm, T0 + 301);
     env.post_with(4_746_050, 100_000_000, T0 + 301, 0);
-    env.check(100_000_000_000, 166_470).unwrap();
+    env.check(100_000_000_000, 166_461).unwrap();
     assert_refused(
-        env.check(100_000_000_000, 166_471),
+        env.check(100_000_000_000, 166_462),
         VaultError::BorrowTooLarge,
     );
 }
 
-/// A 29% jump passes the feed's 30% guard, but it sits 2,385 bps from the
+/// A 29% jump passes the feed's 30% guard, but it sits 2,386 bps from the
 /// average, past the vault's 2,000, so the vault waits it out.
 #[test]
 fn refuses_a_price_far_from_its_average() {
@@ -350,4 +350,18 @@ fn lends_when_the_risk_checks_are_unknown() {
         | tailfeed::risk::HONEYPOT_UNKNOWN;
     env.post_with(4_127_000, 100_000_000, T0, unknown);
     env.check(100_000_000_000, 162_997).unwrap();
+}
+
+/// After a quiet spell the feed's move guard no longer applies, so the
+/// average is what stands between a pushed price and a loan. A tenfold jump
+/// two hours or six hours after the last post must still wait.
+#[test]
+fn refuses_a_jump_after_the_feed_went_quiet() {
+    for quiet in [2 * 3_600, 6 * 3_600] {
+        let mut env = setup();
+        env.post(100_000_000, T0);
+        set_time(&mut env.svm, T0 + quiet);
+        env.post_with(41_270_000, 100_000_000, T0 + quiet, 0);
+        assert_refused(env.check(100_000_000_000, 100), VaultError::PriceMovingFast);
+    }
 }

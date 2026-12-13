@@ -28,7 +28,7 @@ export function bandBps(reserveUsdCents: bigint, baseBps: number, refTradeUsd: n
 
 /** Mirrors `ema_step` in `math.rs`: one step of the feed's moving average. */
 export function emaStep(prevE18: bigint, newE18: bigint, dtSecs: number, tauSecs: number): bigint {
-  if (prevE18 === 0n || tauSecs <= 0 || dtSecs >= tauSecs * 10) return newE18;
+  if (prevE18 === 0n || tauSecs <= 0) return newE18;
   const dt = BigInt(Math.max(0, dtSecs));
   const ppm = 1_000_000n;
   const w = (dt * ppm) / (dt + BigInt(tauSecs));

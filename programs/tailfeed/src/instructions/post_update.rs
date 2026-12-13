@@ -2,7 +2,8 @@ use anchor_lang::prelude::*;
 
 use crate::{
     constants::{
-        CONFIG_SEED, EMA_TIME_CONSTANT_SECS, FEED_SEED, MAX_CLOCK_SKEW_SECS, MAX_DECIMALS,
+        CONFIG_SEED, EMA_MAX_STEP_SECS, EMA_TIME_CONSTANT_SECS, FEED_SEED, MAX_CLOCK_SKEW_SECS,
+        MAX_DECIMALS,
     },
     error::TailfeedError,
     math::{band_bps, ema_step, move_bps, to_e18},
@@ -82,11 +83,13 @@ pub fn handle_post_update(ctx: Context<PostUpdate>) -> Result<()> {
     }
 
     // The average weighs the new price by the time since the last post, so
-    // a burst of posts after someone pushes a thin pool barely moves it.
+    // a burst of posts after someone pushes a thin pool barely moves it. A
+    // post after a quiet spell counts as EMA_MAX_STEP_SECS at most: the jump
+    // guard above has lapsed by then, and the average must not lapse with it.
     let since_last = if feed.updates == 0 {
         0
     } else {
-        now - feed.posted_ts
+        (now - feed.posted_ts).min(EMA_MAX_STEP_SECS)
     };
     feed.ema_e18 = ema_step(feed.ema_e18, new_px, since_last, EMA_TIME_CONSTANT_SECS);
 
