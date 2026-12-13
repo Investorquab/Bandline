@@ -3,7 +3,8 @@
 
 use anchor_lang::prelude::Pubkey;
 use std::str::FromStr;
-use tailfeed::{math, message::Quote};
+use anchor_lang::Space;
+use tailfeed::{math, message::Quote, Config, Feed};
 
 const VECTORS: &str = include_str!("../../../packages/sdk/test/vectors.json");
 
@@ -48,4 +49,7 @@ fn shared_vectors_match() {
             Some(want)
         );
     }
+    let sizes = &v["account_sizes"];
+    assert_eq!(8 + Feed::INIT_SPACE as u64, sizes["feed"].as_u64().unwrap());
+    assert_eq!(8 + Config::INIT_SPACE as u64, sizes["config"].as_u64().unwrap());
 }

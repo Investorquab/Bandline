@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PublicKey } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
-import { bandBps, decodeQuote, encodeQuote, toE18 } from "../src/index.js";
+import { bandBps, CONFIG_SIZE, decodeQuote, encodeQuote, FEED_SIZE, toE18 } from "../src/index.js";
 
 // The same file is checked by programs/tailfeed/tests/vectors.rs, so the
 // SDK and the program can't drift apart.
@@ -34,5 +34,10 @@ describe("shared vectors", () => {
 
   it("scales prices like the program", () => {
     for (const v of vectors.to_e18) expect(toE18(BigInt(v.price), v.expo)).toBe(BigInt(v.e18));
+  });
+
+  it("sizes accounts like the program", () => {
+    expect(FEED_SIZE).toBe(vectors.account_sizes.feed);
+    expect(CONFIG_SIZE).toBe(vectors.account_sizes.config);
   });
 });

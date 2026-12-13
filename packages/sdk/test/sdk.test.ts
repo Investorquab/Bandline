@@ -141,6 +141,7 @@ function feedBytes(over: Partial<Record<string, bigint | number>> = {}): Uint8Ar
   v.setBigInt64(80, BigInt(f.observed), true);
   v.setBigUint64(104, BigInt(f.updates), true);
   b[112] = 254;
+  expect(b.length).toBe(113);
   return b;
 }
 
