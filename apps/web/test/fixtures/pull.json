@@ -1,0 +1,19 @@
+{
+  "outcome": {
+    "kind": "posted",
+    "signature": "3pWityFv9yHpCMdqZtMhs4V6fuRQmt2iEYbRhWvdXSMTaNnNGA2AER2cJv8vbTo1WXQKeqNU3qUt7GtRg7Bzro5u",
+    "moveBps": 90
+  },
+  "feed": {
+    "price": "4153723591",
+    "expo": -11,
+    "bandBps": 33,
+    "reserveUsdCents": "228288497",
+    "volume24hUsdCents": "18263079",
+    "lastTradeTs": "0",
+    "observedTs": "1797173933",
+    "postedTs": "1797173932",
+    "postedSlot": "449",
+    "updates": "10"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "startedAt": 1797173747,
+  "keeperPosts": 44,
+  "pullPosts": 1,
+  "feedsCreated": 6,
+  "coinGeckoCalls": 18,
+  "coinGeckoErrors": 0,
+  "heldBack": { "PriceJumped": 3 },
+  "refused": {},
+  "borrowChecks": { "allowed": 1, "refused": 2 },
+  "borrowRefusals": { "ThinLiquidity": 1, "FeedStale": 1 },
+  "now": 1797173933,
+  "tracked": 6,
+  "landedSecs": { "samples": 45, "median": 1, "p90": 14 }
+}

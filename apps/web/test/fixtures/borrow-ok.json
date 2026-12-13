@@ -1,0 +1,4 @@
+{
+  "allowed": true,
+  "logs": ["tailvault: collateral worth 207000 cents at the low edge, limit 82800 cents, asked 50000"]
+}

@@ -1,0 +1,137 @@
+// @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+// Responses captured from the local demo (made-up test tokens on a local validator).
+const fixture = (name: string) => readFileSync(join(__dirname, "fixtures", name), "utf8");
+const feeds = JSON.parse(fixture("feeds.json"));
+const history = fixture("history.json");
+const stats = fixture("stats.json");
+const pull = fixture("pull.json");
+const borrowOk = fixture("borrow-ok.json");
+const borrowThin = fixture("borrow-thin.json");
+
+const byMint = (symbol: string) => feeds.tokens.find((t: { symbol: string }) => t.symbol === symbol).mint;
+const errors: unknown[] = [];
+
+function respond(body: string, status = 200) {
+  return new Response(body, { status, headers: { "content-type": "application/json" } });
+}
+
+beforeAll(async () => {
+  // Ages are measured against the server clock, so freeze the visitor clock to the capture time.
+  vi.useFakeTimers({ toFake: ["Date"], now: feeds.now * 1000 });
+  window.addEventListener("error", (e) => errors.push(e.error ?? e.message));
+  window.addEventListener("unhandledrejection", (e) => errors.push(e.reason));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, init?: RequestInit) => {
+      const url = new URL(input, "http://localhost");
+      switch (url.pathname) {
+        case "/api/feeds":
+          return respond(JSON.stringify(feeds));
+        case "/api/history":
+          return url.searchParams.get("mint") === byMint("TESTA")
+            ? respond(history)
+            : respond(JSON.stringify({ ...JSON.parse(history), mint: url.searchParams.get("mint") }));
+        case "/api/stats":
+          return respond(stats);
+        case "/api/pull":
+          return respond(pull);
+        case "/api/check-borrow": {
+          const body = JSON.parse(String(init?.body));
+          return body.mint === byMint("TESTD") ? respond(borrowThin) : respond(borrowOk);
+        }
+        default:
+          return respond(JSON.stringify({ error: "no such route" }), 404);
+      }
+    }),
+  );
+  document.body.innerHTML = '<div id="app"></div>';
+  await import("../src/main.js");
+  await settle();
+});
+
+afterAll(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function settle() {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+}
+
+async function visit(path: string) {
+  window.history.pushState(null, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  await settle();
+  return document.getElementById("main")?.textContent ?? "";
+}
+
+describe("every page renders from real server responses", () => {
+  it("feeds page", async () => {
+    const text = await visit("/");
+    expect(document.title).toContain("Tailfeed");
+    expect(text).toContain("CoinGecko prices that Solana programs can check");
+    expect(text).toContain("Live feeds");
+    for (const t of feeds.tokens) expect(text).toContain(t.symbol);
+    expect(text).toContain("Thin: under $25K floor");
+    expect(text).toContain("Stale: over 120 s");
+    expect(text).toMatch(/Moved [\d.]+%, cooling \d+ min/);
+    expect(text).toContain("Usable");
+    expect(document.querySelector(".cluster")?.textContent).toBe("Local validator");
+    expect(document.querySelector("svg polyline")).not.toBeNull();
+  });
+
+  it("pull and borrow from the feeds page", async () => {
+    await visit("/");
+    const ask = [...document.querySelectorAll("button")].find((b) => b.textContent === "Ask the vault");
+    expect(ask).toBeDefined();
+    ask?.click();
+    await settle();
+    expect(document.querySelector(".verdict.ok")?.textContent).toContain("Allowed by the vault program");
+  });
+
+  it("one feed's page", async () => {
+    const text = await visit(`/feed/${byMint("TESTA")}`);
+    expect(text).toContain("TESTA");
+    expect(text).toContain("Last posts");
+    expect(text).toContain("On-chain and CoinGecko now");
+  });
+
+  it("borrow page shows a refusal for the thin token", async () => {
+    await visit("/borrow");
+    const select = document.querySelector("select") as HTMLSelectElement | null;
+    expect(select).not.toBeNull();
+    if (select) {
+      select.value = byMint("TESTD");
+      select.dispatchEvent(new Event("change"));
+    }
+    const ask = [...document.querySelectorAll("button")].find((b) => b.textContent === "Ask the vault");
+    ask?.click();
+    await settle();
+    expect(document.querySelector(".verdict.no")?.textContent).toContain("Refused by the vault program");
+  });
+
+  it("builders, how and counts pages", async () => {
+    expect(await visit("/builders")).toContain("116");
+    expect(await visit("/how")).toMatch(/guard|Guard/);
+    const counts = await visit("/counts");
+    expect(counts).toMatch(/\d/);
+  });
+
+  it("unknown paths and bad mints get the not-found page", async () => {
+    expect(await visit("/nope")).toContain("There's no page here");
+    expect(await visit("/feed/not-a-mint!")).toContain("There's no page here");
+  });
+
+  it("token names are never treated as markup", async () => {
+    await visit("/");
+    expect(document.querySelectorAll("main script, main img[onerror]").length).toBe(0);
+  });
+
+  it("raised no errors", () => {
+    expect(errors).toEqual([]);
+  });
+});
