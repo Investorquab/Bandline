@@ -5,6 +5,7 @@ import {
   DISC,
   feedPda,
   INSTRUCTIONS_SYSVAR_ID,
+  programDataPda,
   SYSTEM_PROGRAM_ID,
   TAILFEED_PROGRAM_ID,
   TAILVAULT_PROGRAM_ID,
@@ -20,6 +21,7 @@ function u64(n: bigint): Uint8Array {
   return b;
 }
 
+/** `admin` must be the program's upgrade authority. */
 export function initializeIx(
   admin: PublicKey,
   publisher: PublicKey,
@@ -31,6 +33,8 @@ export function initializeIx(
     keys: [
       { pubkey: admin, isSigner: true, isWritable: true },
       { pubkey: configPda(programId), isSigner: false, isWritable: true },
+      { pubkey: programId, isSigner: false, isWritable: false },
+      { pubkey: programDataPda(programId), isSigner: false, isWritable: false },
       { pubkey: SYSTEM_PROGRAM_ID, isSigner: false, isWritable: false },
     ],
     data: data(DISC.initialize, publisher.toBytes(), encodeGuards(guards)),

@@ -4126,6 +4126,7 @@ dependencies = [
  "ed25519-dalek 2.2.0",
  "litesvm",
  "serde_json",
+ "solana-account",
  "solana-instructions-sysvar 3.0.1",
  "solana-keypair",
  "solana-message",

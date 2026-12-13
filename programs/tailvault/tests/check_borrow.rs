@@ -64,8 +64,18 @@ fn setup_with(band_ref_trade_usd: u32) -> Env {
     )
     .unwrap();
     set_time(&mut svm, T0);
+    // The test payer stands in for the deployer: only the upgrade authority may initialize.
+    let pd = Pubkey::find_program_address(
+        &[tailfeed::ID.as_ref()],
+        &solana_sdk_ids::bpf_loader_upgradeable::ID,
+    )
+    .0;
     let payer = Keypair::new();
     svm.airdrop(&payer.pubkey(), 10_000_000_000).unwrap();
+    let mut acc = svm.get_account(&pd).unwrap();
+    acc.data[12] = 1; // ProgramData: tag (4), slot (8), then Some(authority)
+    acc.data[13..45].copy_from_slice(payer.pubkey().as_ref());
+    svm.set_account(pd, acc).unwrap();
     let publisher = SigningKey::from_bytes(&[7; 32]);
     let mint = Pubkey::new_unique();
     let config = Pubkey::find_program_address(&[CONFIG_SEED], &tailfeed::ID).0;
@@ -87,6 +97,8 @@ fn setup_with(band_ref_trade_usd: u32) -> Env {
         tailfeed::accounts::Initialize {
             admin: payer.pubkey(),
             config,
+            program: tailfeed::ID,
+            program_data: pd,
             system_program: system_program::ID,
         }
         .to_account_metas(None),

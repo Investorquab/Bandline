@@ -1,0 +1,120 @@
+//! Attacks found in the internal audit, kept as regression tests.
+mod common;
+
+use anchor_lang::{
+    prelude::Pubkey,
+    solana_program::{instruction::Instruction, system_program},
+    InstructionData, ToAccountMetas,
+};
+use common::*;
+use litesvm::LiteSVM;
+use solana_keypair::Keypair;
+use solana_signer::Signer;
+
+
+/// A freshly deployed, not yet initialized Tailfeed whose upgrade authority is `deployer`.
+fn fresh(deployer: &Pubkey) -> LiteSVM {
+    let mut svm = LiteSVM::new();
+    svm.add_program(
+        tailfeed::ID,
+        include_bytes!(concat!(
+            env!("CARGO_TARGET_TMPDIR"),
+            "/../deploy/tailfeed.so"
+        )),
+    )
+    .unwrap();
+    set_upgrade_authority(&mut svm, deployer);
+    set_time(&mut svm, START_TS);
+    svm
+}
+
+fn init_ix(admin: &Pubkey, publisher: Pubkey) -> Instruction {
+    Instruction::new_with_bytes(
+        tailfeed::ID,
+        &tailfeed::instruction::Initialize {
+            publisher,
+            guards: GUARDS,
+        }
+        .data(),
+        tailfeed::accounts::Initialize {
+            admin: *admin,
+            config: config_pda(),
+            program: tailfeed::ID,
+            program_data: program_data_pda(),
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    )
+}
+
+/// F-1: between deploy and initialize, anyone could initialize first and
+/// make their own key the publisher.
+#[test]
+fn only_the_upgrade_authority_can_initialize() {
+    let deployer = Keypair::new();
+    let attacker = Keypair::new();
+    let mut svm = fresh(&deployer.pubkey());
+    svm.airdrop(&deployer.pubkey(), 10_000_000_000).unwrap();
+    svm.airdrop(&attacker.pubkey(), 10_000_000_000).unwrap();
+
+    let evil = pubkey_of(&key_from(66));
+    let res = send(&mut svm, &attacker, &[init_ix(&attacker.pubkey(), evil)]);
+    assert!(res.is_err(), "an outsider initialized the program");
+    assert!(svm
+        .get_account(&config_pda())
+        .is_none_or(|a| a.data.is_empty()));
+
+    send(
+        &mut svm,
+        &deployer,
+        &[init_ix(&deployer.pubkey(), pubkey_of(&key_from(7)))],
+    )
+    .unwrap();
+}
+
+/// F-1 re-attack: a look-alike program data account doesn't pass.
+#[test]
+fn a_fake_program_data_account_does_not_pass() {
+    let deployer = Keypair::new();
+    let attacker = Keypair::new();
+    let mut svm = fresh(&deployer.pubkey());
+    svm.airdrop(&attacker.pubkey(), 10_000_000_000).unwrap();
+    let mut ix = init_ix(&attacker.pubkey(), pubkey_of(&key_from(66)));
+    // An account the attacker controls, laid out like program data naming them.
+    let fake = Pubkey::new_unique();
+    let mut data = vec![0u8; 45];
+    data[0] = 3;
+    data[12] = 1;
+    data[13..45].copy_from_slice(attacker.pubkey().as_ref());
+    svm.set_account(
+        fake,
+        solana_account::Account {
+            lamports: 1_000_000,
+            data,
+            owner: attacker.pubkey(),
+            executable: false,
+            rent_epoch: 0,
+        },
+    )
+    .unwrap();
+    ix.accounts[3].pubkey = fake;
+    assert!(send(&mut svm, &attacker, &[ix]).is_err());
+}
+
+/// F-1: once the upgrade authority is removed, nobody can initialize.
+#[test]
+fn an_immutable_program_cannot_be_initialized_by_anyone() {
+    let mut svm = fresh(&Pubkey::default());
+    let pd = program_data_pda();
+    let mut acc = svm.get_account(&pd).unwrap();
+    acc.data[12] = 0; // no upgrade authority
+    svm.set_account(pd, acc).unwrap();
+    let k = Keypair::new();
+    svm.airdrop(&k.pubkey(), 10_000_000_000).unwrap();
+    assert!(send(
+        &mut svm,
+        &k,
+        &[init_ix(&k.pubkey(), pubkey_of(&key_from(7)))]
+    )
+    .is_err());
+}

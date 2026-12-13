@@ -22,4 +22,6 @@ pub enum TailfeedError {
     BadPrice,
     #[msg("A guard setting is out of range")]
     BadConfig,
+    #[msg("Only the program's upgrade authority can initialize it")]
+    NotUpgradeAuthority,
 }

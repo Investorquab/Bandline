@@ -33,12 +33,19 @@ impl GuardSettings {
     }
 }
 
+/// Only the key that can upgrade the program may initialize it, so nobody
+/// can slip in between the deploy and the first config and name their own
+/// publisher.
 #[derive(Accounts)]
 pub struct Initialize<'info> {
     #[account(mut)]
     pub admin: Signer<'info>,
     #[account(init, payer = admin, space = 8 + Config::INIT_SPACE, seeds = [CONFIG_SEED], bump)]
     pub config: Account<'info, Config>,
+    #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ TailfeedError::NotUpgradeAuthority)]
+    pub program: Program<'info, crate::program::Tailfeed>,
+    #[account(constraint = program_data.upgrade_authority_address == Some(admin.key()) @ TailfeedError::NotUpgradeAuthority)]
+    pub program_data: Account<'info, ProgramData>,
     pub system_program: Program<'info, System>,
 }
 

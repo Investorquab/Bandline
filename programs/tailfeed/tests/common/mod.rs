@@ -80,6 +80,7 @@ pub fn setup() -> Env {
     .unwrap();
     set_time(&mut svm, START_TS);
     let admin = Keypair::new();
+    set_upgrade_authority(&mut svm, &admin.pubkey());
     svm.airdrop(&admin.pubkey(), 10_000_000_000).unwrap();
     let publisher = key_from(7);
     let mint = Pubkey::new_unique();
@@ -96,6 +97,8 @@ pub fn setup() -> Env {
         tailfeed::accounts::Initialize {
             admin: admin.pubkey(),
             config,
+            program: tailfeed::ID,
+            program_data: program_data_pda(),
             system_program: system_program::ID,
         }
         .to_account_metas(None),
@@ -111,6 +114,24 @@ pub fn setup() -> Env {
         config,
         feed,
     }
+}
+
+/// Makes `authority` the upgrade authority of the Tailfeed program loaded in `svm`.
+pub fn set_upgrade_authority(svm: &mut LiteSVM, authority: &Pubkey) {
+    let addr = program_data_pda();
+    let mut acc = svm.get_account(&addr).unwrap();
+    // ProgramData header: tag (4), slot (8), Option<authority> (1 + 32).
+    acc.data[12] = 1;
+    acc.data[13..45].copy_from_slice(authority.as_ref());
+    svm.set_account(addr, acc).unwrap();
+}
+
+pub fn program_data_pda() -> Pubkey {
+    Pubkey::find_program_address(
+        &[tailfeed::ID.as_ref()],
+        &solana_sdk_ids::bpf_loader_upgradeable::ID,
+    )
+    .0
 }
 
 pub fn create_feed_ix(payer: &Pubkey, mint: &Pubkey) -> Instruction {

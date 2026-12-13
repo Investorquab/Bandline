@@ -5,6 +5,7 @@ export const TAILVAULT_PROGRAM_ID = new PublicKey("HsVpEFnPXMgwfWZDsEsgkcjgUD8dW
 export const ED25519_PROGRAM_ID = new PublicKey("Ed25519SigVerify111111111111111111111111111");
 export const INSTRUCTIONS_SYSVAR_ID = new PublicKey("Sysvar1nstructions1111111111111111111111111");
 export const SYSTEM_PROGRAM_ID = new PublicKey("11111111111111111111111111111111");
+export const UPGRADEABLE_LOADER_ID = new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111");
 
 export const CONFIG_SEED = new TextEncoder().encode("config");
 export const FEED_SEED = new TextEncoder().encode("feed");
@@ -27,6 +28,11 @@ export const DISC = {
 
 export function configPda(programId = TAILFEED_PROGRAM_ID): PublicKey {
   return PublicKey.findProgramAddressSync([CONFIG_SEED], programId)[0];
+}
+
+/** The upgradeable loader's data account for a program. */
+export function programDataPda(programId = TAILFEED_PROGRAM_ID): PublicKey {
+  return PublicKey.findProgramAddressSync([programId.toBytes()], UPGRADEABLE_LOADER_ID)[0];
 }
 
 export function feedPda(mint: PublicKey, programId = TAILFEED_PROGRAM_ID): PublicKey {

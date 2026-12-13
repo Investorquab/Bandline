@@ -55,6 +55,7 @@ function fmt(n: number): string {
 
 async function main() {
   const ledger = mkdtempSync(join(tmpdir(), "tailfeed-demo-"));
+  const admin = Keypair.generate();
   const validator = spawn(
     "solana-test-validator",
     [
@@ -70,9 +71,10 @@ async function main() {
       String(RPC_PORT + 1002),
       "--dynamic-port-range",
       `${RPC_PORT + 1003}-${RPC_PORT + 1030}`,
-      "--bpf-program",
+      "--upgradeable-program",
       TAILFEED_PROGRAM_ID.toBase58(),
       join(ROOT, "target/deploy/tailfeed.so"),
+      admin.publicKey.toBase58(),
       "--bpf-program",
       TAILVAULT_PROGRAM_ID.toBase58(),
       join(ROOT, "target/deploy/tailvault.so"),
@@ -94,7 +96,6 @@ async function main() {
     } catch {}
     await sleep(500);
   }
-  const admin = Keypair.generate();
   const relayer = Keypair.generate();
   const publisher = Keypair.generate();
   for (const k of [admin, relayer]) {
