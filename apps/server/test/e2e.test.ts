@@ -19,7 +19,7 @@ import {
   Transaction,
   TransactionInstruction,
 } from "@solana/web3.js";
-import { initializeIx, TAILFEED_PROGRAM_ID, TAILVAULT_PROGRAM_ID } from "@tailfeed/sdk";
+import { initializeIx, setConfigIx, TAILFEED_PROGRAM_ID, TAILVAULT_PROGRAM_ID } from "@tailfeed/sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApi } from "../src/api.js";
 import { Chain } from "../src/chain.js";
@@ -141,6 +141,40 @@ describe.skipIf(!hasValidator())("end to end on a local validator", () => {
     const other = new Feeder(new Chain(conn, relayer), feeder.cg, Keypair.generate(), []);
     await expect(other.refreshConfig()).rejects.toThrow(/different key/);
   });
+
+  it("lets the admin replace the publisher, and back", async () => {
+    const cfg = await feeder.chain.readConfig();
+    if (!cfg) throw new Error("no config");
+    const next = Keypair.generate();
+    const set = (pub: PublicKey) =>
+      sendAndConfirmTransaction(
+        conn,
+        new Transaction().add(setConfigIx(admin.publicKey, admin.publicKey, pub, cfg)),
+        [admin],
+        {
+          commitment: "confirmed",
+        },
+      );
+    await set(next.publicKey);
+    expect((await feeder.chain.readConfig())?.publisher.equals(next.publicKey)).toBe(true);
+    await expect(feeder.refreshConfig()).rejects.toThrow(/different key/);
+    // Someone else can't do it.
+    const outsider = Keypair.generate();
+    await conn.confirmTransaction(
+      await conn.requestAirdrop(outsider.publicKey, LAMPORTS_PER_SOL),
+      "confirmed",
+    );
+    await expect(
+      sendAndConfirmTransaction(
+        conn,
+        new Transaction().add(setConfigIx(outsider.publicKey, outsider.publicKey, outsider.publicKey, cfg)),
+        [outsider],
+        { commitment: "confirmed" },
+      ),
+    ).rejects.toThrow();
+    await set(publisher.publicKey);
+    await feeder.refreshConfig();
+  }, 60_000);
 
   it("creates feeds and posts signed quotes", async () => {
     const results = await feeder.tick(90, 50);

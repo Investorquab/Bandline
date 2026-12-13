@@ -41,6 +41,24 @@ export function initializeIx(
   });
 }
 
+/** Admin only: sets the admin, the publisher and the guards in one go. */
+export function setConfigIx(
+  admin: PublicKey,
+  newAdmin: PublicKey,
+  publisher: PublicKey,
+  guards: GuardSettings,
+  programId = TAILFEED_PROGRAM_ID,
+) {
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: admin, isSigner: true, isWritable: false },
+      { pubkey: configPda(programId), isSigner: false, isWritable: true },
+    ],
+    data: data(DISC.setConfig, newAdmin.toBytes(), publisher.toBytes(), encodeGuards(guards)),
+  });
+}
+
 export function createFeedIx(payer: PublicKey, mint: PublicKey, programId = TAILFEED_PROGRAM_ID) {
   return new TransactionInstruction({
     programId,

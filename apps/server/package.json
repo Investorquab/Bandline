@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "init-config": "tsx scripts/init.ts",
+    "set-publisher": "tsx scripts/set-publisher.ts",
     "local-demo": "tsx scripts/local-demo.ts"
   },
   "dependencies": {
