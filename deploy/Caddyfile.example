@@ -1,0 +1,6 @@
+# Add to /etc/caddy/Caddyfile, with your own domain. Caddy gets the
+# certificate and redirects http to https by itself.
+tailfeed.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8787
+}

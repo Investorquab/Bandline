@@ -1,0 +1,41 @@
+[Unit]
+Description=Tailfeed keeper, signer and web page
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tailfeed
+Group=tailfeed
+WorkingDirectory=/opt/tailfeed/current/apps/server
+EnvironmentFile=/etc/tailfeed/tailfeed.env
+ExecStart=/opt/tailfeed/current/apps/server/node_modules/.bin/tsx src/main.ts
+Restart=always
+RestartSec=5
+
+# Least privilege: read-only system, writes only to the data folder.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ReadWritePaths=/var/lib/tailfeed
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
