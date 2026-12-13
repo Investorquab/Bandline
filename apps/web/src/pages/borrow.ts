@@ -19,7 +19,7 @@ export const borrowPage: Page = (root, store) => {
       h(
         "p",
         { class: "lede" },
-        "Tailvault is the kind of program Tailfeed is for: a lender that wants a price for a token no oracle lists. It reads the feed account, checks it, and values your collateral at the low edge of the band.",
+        "Tailvault is the kind of program Tailfeed is for: a lender that wants a price for a token no oracle lists. It reads the feed account, checks it, and values your collateral at what selling all of it into the token's pool would return.",
       ),
     ),
     h(
@@ -46,7 +46,17 @@ export const borrowPage: Page = (root, store) => {
       h("li", null, `The price was read from CoinGecko less than ${p.maxAgeSecs} s ago.`),
       h("li", null, `The token's pools hold at least $${groupDigits(String(p.minReserveUsd))}.`),
       h("li", null, `The band is no wider than ${formatBand(p.maxBandBps)}.`),
-      h("li", null, "The loan is at most 40% of the collateral's value at the low edge of the band."),
+      h(
+        "li",
+        null,
+        "CoinGecko reports no mint authority, no freeze authority and no honeypot for the token. An unknown answer is shown but doesn't block.",
+      ),
+      h("li", null, `The price is within ${p.maxEmaGapBps / 100}% of its 30-minute average.`),
+      h(
+        "li",
+        null,
+        "The loan is at most 40% of what the collateral would sell for in the token's pool, at the lower of the price and its average.",
+      ),
     );
     // One example per guard state, so the refusals are one click away.
     const seen = new Set<string>();

@@ -1,19 +1,25 @@
 {
   "outcome": {
-    "kind": "posted",
-    "signature": "3pWityFv9yHpCMdqZtMhs4V6fuRQmt2iEYbRhWvdXSMTaNnNGA2AER2cJv8vbTo1WXQKeqNU3qUt7GtRg7Bzro5u",
-    "moveBps": 90
+    "kind": "skipped",
+    "why": "it was posted 11 s ago"
   },
   "feed": {
-    "price": "4153723591",
+    "price": "4107758492",
     "expo": -11,
     "bandBps": 33,
-    "reserveUsdCents": "228288497",
-    "volume24hUsdCents": "18263079",
+    "reserveUsdCents": "231857406",
+    "volume24hUsdCents": "18548592",
     "lastTradeTs": "0",
-    "observedTs": "1797173933",
-    "postedTs": "1797173932",
-    "postedSlot": "449",
-    "updates": "10"
+    "observedTs": "1797178767",
+    "postedTs": "1797178767",
+    "postedSlot": "434",
+    "updates": "9",
+    "decimals": 6,
+    "riskFlags": 0,
+    "risk": {
+      "reported": [],
+      "unknown": []
+    },
+    "emaE18": "41266349207050014"
   }
 }

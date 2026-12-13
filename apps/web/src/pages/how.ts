@@ -28,7 +28,7 @@ export const howPage: Page = (root, store) => {
         h(
           "p",
           null,
-          "Solana's built-in Ed25519 program verifies the publisher's signature over the 117-byte quote: price, the token's decimals, pool reserve, 24 h volume, the time CoinGecko was read, the token and the Tailfeed program id.",
+          "Solana's built-in Ed25519 program verifies the publisher's signature over the 118-byte quote: price, the token's decimals, pool reserve, 24 h volume, the time CoinGecko was read, CoinGecko's mint authority, freeze authority and honeypot checks, the token and the Tailfeed program id.",
         ),
       ),
       h(
@@ -38,7 +38,7 @@ export const howPage: Page = (root, store) => {
         h(
           "p",
           null,
-          "Tailfeed reads the instruction just before it, through the instructions sysvar, and accepts it only if it holds exactly one signature, made by the publisher key in its config, over that same message. Then it runs the guards below and stores the price with its band.",
+          "Tailfeed reads the instruction just before it, through the instructions sysvar, and accepts it only if it holds exactly one signature, made by the publisher key in its config, over that same message. Then it runs the guards below and stores the price with its band, the risk flags, and a 30-minute moving average it updates on chain with every post.",
         ),
       ),
       h(
@@ -128,6 +128,11 @@ export const howPage: Page = (root, store) => {
           null,
           "Tokens are picked from CoinGecko's trending and new Solana pools when the server starts.",
         ),
+        h(
+          "li",
+          null,
+          "The exit value treats the token's whole reserve as one constant-product pool. Real liquidity is split across pools and some are concentrated, so it is an estimate, not a quote from a router.",
+        ),
       ),
     ),
   );
@@ -179,7 +184,21 @@ export const howPage: Page = (root, store) => {
         "Prices that a small trade can move.",
       ),
       row("Band", `at most ${formatBand(p.maxBandBps).slice(1)}`, "Prices too uncertain to lend against."),
-      row("Loan size", "40% of value at the low edge", "Lending close to the collateral's value."),
+      row(
+        "Token checks",
+        "no mint or freeze authority, not a honeypot",
+        "A token whose issuer can print supply or freeze holders, or that can't be sold. Unknown answers don't block.",
+      ),
+      row(
+        "Moving average",
+        `price within ${p.maxEmaGapBps / 100}% of its 30-minute average`,
+        "Borrowing straight after pushing a thin pool up. Collateral is also valued at the lower of the price and the average.",
+      ),
+      row(
+        "Loan size",
+        "40% of what the collateral sells for",
+        "A position too big for its pool. Selling it into the signed reserve as a constant-product pool sets its value, so a $1M position in a $1M pool counts as about $333K.",
+      ),
     );
   };
   const off = store.subscribe(draw);

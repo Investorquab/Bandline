@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PostRecord } from "../src/api.js";
 import { layoutChart } from "../src/chart.js";
-import { vaultFigures } from "../src/guard.js";
+import { exitValueCents, vaultFigures } from "../src/guard.js";
 
 const rec = (at: number, price: string, kind: PostRecord["kind"] = "post"): PostRecord => ({
   kind,
@@ -53,13 +53,21 @@ describe("strip chart layout", () => {
   });
 });
 
+describe("exit value", () => {
+  it("matches the vault's numbers", () => {
+    expect(exitValueCents(410_842n, 100_000_000n)).toBe(407_493n);
+    expect(exitValueCents(41_084_285n, 100_000_000n)).toBe(22_552_894n);
+    expect(exitValueCents(5n, 0n)).toBe(0n);
+  });
+});
+
 describe("vault log", () => {
-  it("reads the value and the limit", () => {
+  it("reads the value, the exit value and the limit", () => {
     expect(
       vaultFigures([
-        "tailvault: collateral worth 410842 cents at the low edge, limit 164336 cents, asked 50000",
+        "tailvault: collateral 410842 cents at the cautious price, 407493 cents if sold into the pool, limit 162997 cents, asked 50000",
       ]),
-    ).toEqual({ valueCents: 410842n, limitCents: 164336n });
+    ).toEqual({ quotedCents: 410842n, exitCents: 407493n, limitCents: 162997n });
     expect(vaultFigures(["tailvault: refused, ThinLiquidity"])).toBeNull();
   });
 });

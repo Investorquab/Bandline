@@ -11,6 +11,12 @@ export interface FeedView {
   postedTs: string;
   postedSlot: string;
   updates: string;
+  decimals: number;
+  /** Signed with the price: what CoinGecko reported about the token's authorities and sellability. */
+  riskFlags: number;
+  risk: { reported: string[]; unknown: string[] };
+  /** The feed's 30-minute moving average, USD at 18 decimals. */
+  emaE18: string;
 }
 
 export type Refusal =
@@ -18,6 +24,8 @@ export type Refusal =
   | { kind: "stale"; ageSecs: number }
   | { kind: "thin_liquidity"; reserveUsd: number }
   | { kind: "band_too_wide"; bandBps: number }
+  | { kind: "token_risk"; flags: number }
+  | { kind: "moving_fast"; gapBps: number }
   | { kind: "bad_price" };
 
 export interface TokenRow {
@@ -48,6 +56,14 @@ export interface Guards {
   bandRefTradeUsd: number;
 }
 
+export interface VaultPolicy {
+  maxAgeSecs: number;
+  minReserveUsd: number;
+  maxBandBps: number;
+  maxEmaGapBps: number;
+  refuseRisk: number;
+}
+
 export interface FeedsResponse {
   now: number;
   cluster: string;
@@ -55,7 +71,7 @@ export interface FeedsResponse {
   vaultProgram: string;
   publisher: string;
   guards: Guards | null;
-  vaultPolicy: { maxAgeSecs: number; minReserveUsd: number; maxBandBps: number };
+  vaultPolicy: VaultPolicy;
   keeper: { intervalSecs: number; heartbeatSecs: number; moveBps: number; enabled: boolean } | null;
   tokens: TokenRow[];
 }

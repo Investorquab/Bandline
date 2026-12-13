@@ -1,15 +1,24 @@
 {
-  "startedAt": 1797173747,
-  "keeperPosts": 44,
-  "pullPosts": 1,
-  "feedsCreated": 6,
-  "coinGeckoCalls": 18,
+  "startedAt": 1797178588,
+  "keeperPosts": 52,
+  "pullPosts": 0,
+  "feedsCreated": 7,
+  "coinGeckoCalls": 25,
   "coinGeckoErrors": 0,
-  "heldBack": { "PriceJumped": 3 },
+  "heldBack": {
+    "PriceJumped": 4
+  },
   "refused": {},
-  "borrowChecks": { "allowed": 1, "refused": 2 },
-  "borrowRefusals": { "ThinLiquidity": 1, "FeedStale": 1 },
-  "now": 1797173933,
-  "tracked": 6,
-  "landedSecs": { "samples": 45, "median": 1, "p90": 14 }
+  "borrowChecks": {
+    "allowed": 2,
+    "refused": 0
+  },
+  "borrowRefusals": {},
+  "now": 1797178778,
+  "tracked": 7,
+  "landedSecs": {
+    "samples": 52,
+    "median": 1,
+    "p90": 14
+  }
 }

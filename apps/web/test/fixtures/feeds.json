@@ -1,9 +1,9 @@
 {
-  "now": 1797173933,
+  "now": 1797178778,
   "cluster": "localnet",
   "program": "9V6CbyFA3p1VDvnQKFqUpVZ24DH3R2vVpxh1iTenE26y",
   "vaultProgram": "HsVpEFnPXMgwfWZDsEsgkcjgUD8dWswZ1bMtpbEVF14x",
-  "publisher": "D9VCPjbMhwCrqKpfBkG8LFC2hhPNKZumvmAYj15vd5mk",
+  "publisher": "CUTvk69PpDv3cMGe5B9nPaKARdjvvpGGjHysub33wJ2g",
   "guards": {
     "maxQuoteAgeSecs": 60,
     "maxMoveBps": 3000,
@@ -11,257 +11,398 @@
     "bandBaseBps": 25,
     "bandRefTradeUsd": 1000
   },
-  "vaultPolicy": { "maxAgeSecs": 120, "minReserveUsd": 25000, "maxBandBps": 1500 },
-  "keeper": { "enabled": true, "intervalSecs": 10, "heartbeatSecs": 30, "moveBps": 50 },
+  "vaultPolicy": {
+    "maxAgeSecs": 120,
+    "minReserveUsd": 25000,
+    "maxBandBps": 1500,
+    "maxEmaGapBps": 2000,
+    "refuseRisk": 7
+  },
+  "keeper": {
+    "enabled": true,
+    "intervalSecs": 10,
+    "heartbeatSecs": 30,
+    "moveBps": 50
+  },
   "tokens": [
     {
-      "mint": "AKVRiUCSccYZK2KA8LvtBM7UeRVmKF3PCp4Lu98ZggE8",
+      "mint": "89m4jNVbFmvsbu37gVeUvNRtKpVFRc3nPpBGgZevVtG8",
       "symbol": "TESTA",
       "name": "TESTA",
       "decimals": 6,
       "imageUrl": null,
-      "feedAddress": "7ebbxVLoiuQVoWFojGhcgBD3mPy9zc2b6EHp5YF3knSM",
+      "feedAddress": "BcjoRCJmY8yFqkdFeUyL5fK1R1xaQnEEvpPKvJPf3oAM",
       "feed": {
-        "price": "4153723591",
+        "price": "4107758492",
         "expo": -11,
         "bandBps": 33,
-        "reserveUsdCents": "228288497",
-        "volume24hUsdCents": "18263079",
+        "reserveUsdCents": "231857406",
+        "volume24hUsdCents": "18548592",
         "lastTradeTs": "0",
-        "observedTs": "1797173933",
-        "postedTs": "1797173932",
-        "postedSlot": "449",
-        "updates": "10"
+        "observedTs": "1797178767",
+        "postedTs": "1797178767",
+        "postedSlot": "434",
+        "updates": "9",
+        "decimals": 6,
+        "riskFlags": 0,
+        "risk": {
+          "reported": [],
+          "unknown": []
+        },
+        "emaE18": "41266349207050014"
       },
       "vault": {
         "ok": true,
         "view": {
-          "lowE18": "41400163031497000",
-          "midE18": "41537235910000000",
-          "highE18": "41674308788503000",
+          "lowE18": "40942028889764000",
+          "midE18": "41077584920000000",
+          "highE18": "41213140950236000",
+          "emaLowE18": "41130170254666749",
+          "emaE18": "41266349207050014",
+          "emaHighE18": "41402528159433279",
+          "emaGapBps": 45,
           "bandBps": 33,
-          "reserveUsd": 2282884,
-          "ageSecs": 0
+          "reserveUsd": 2318574,
+          "reserveUsdCents": "231857406",
+          "ageSecs": 11,
+          "decimals": 6,
+          "riskFlags": 0
         }
       },
       "coingecko": {
-        "price": "0.04153723591",
-        "reserveUsd": "2282884.975",
-        "volume24hUsd": "182630.798",
-        "readAt": 1797173933
+        "price": "0.0410315959",
+        "reserveUsd": "2318108.314",
+        "volume24hUsd": "185448.6651",
+        "readAt": 1797178777
       },
       "status": {
-        "lastCheckedAt": 1797173933,
-        "lastPostedAt": 1797173933,
-        "lastSignature": "3pWityFv9yHpCMdqZtMhs4V6fuRQmt2iEYbRhWvdXSMTaNnNGA2AER2cJv8vbTo1WXQKeqNU3qUt7GtRg7Bzro5u",
+        "lastCheckedAt": 1797178777,
+        "lastPostedAt": 1797178767,
+        "lastSignature": "59kHbqsg9DqAB3ATudsgzVKBKqnmCzoFv3m5cDwdKB6DsiA8SxVEbxp1faahyn7ZX7nHJ1Uvj9qRVqzMByd2GgWE",
         "coolingUntil": null,
         "coolingMoveBps": null,
         "lastError": null
       }
     },
     {
-      "mint": "98YNrrpAz1ZbfkcCy2A3nUZBfPi71f1wR23jUwU8FpEz",
+      "mint": "BiNDehzBN2qT5cqLzSahQJJSjacbaLaNvivf7cohz4aG",
       "symbol": "TESTB",
       "name": "TESTB",
       "decimals": 6,
       "imageUrl": null,
-      "feedAddress": "4g1KWvH9s66vAQhkRGKSEre5v5p525Ly1ko1CBkFcfXx",
+      "feedAddress": "JDdb8qCKXRjzX7CUod2ZTopR5MBMPvv8Td5yCpeUWmZc",
       "feed": {
-        "price": "1885076066",
+        "price": "1918714735",
         "expo": -11,
-        "bandBps": 47,
-        "reserveUsdCents": "87116550",
-        "volume24hUsdCents": "6969324",
+        "bandBps": 48,
+        "reserveUsdCents": "86536458",
+        "volume24hUsdCents": "6922916",
         "lastTradeTs": "0",
-        "observedTs": "1797173925",
-        "postedTs": "1797173924",
-        "postedSlot": "430",
-        "updates": "9"
+        "observedTs": "1797178757",
+        "postedTs": "1797178756",
+        "postedSlot": "410",
+        "updates": "7",
+        "decimals": 6,
+        "riskFlags": 0,
+        "risk": {
+          "reported": [],
+          "unknown": []
+        },
+        "emaE18": "18937350029490835"
       },
       "vault": {
         "ok": true,
         "view": {
-          "lowE18": "18762162084898000",
-          "midE18": "18850760660000000",
-          "highE18": "18939359235102000",
-          "bandBps": 47,
-          "reserveUsd": 871165,
-          "ageSecs": 8
+          "lowE18": "19095049042720000",
+          "midE18": "19187147350000000",
+          "highE18": "19279245657280000",
+          "emaLowE18": "18846450749349279",
+          "emaE18": "18937350029490835",
+          "emaHighE18": "19028249309632391",
+          "emaGapBps": 131,
+          "bandBps": 48,
+          "reserveUsd": 865364,
+          "reserveUsdCents": "86536458",
+          "ageSecs": 21,
+          "decimals": 6,
+          "riskFlags": 0
         }
       },
       "coingecko": {
-        "price": "0.01885076066",
-        "reserveUsd": "871165.5058",
-        "volume24hUsd": "69693.24046",
-        "readAt": 1797173925
+        "price": "0.01914407184",
+        "reserveUsd": "863787.4786",
+        "volume24hUsd": "69102.99829",
+        "readAt": 1797178777
       },
       "status": {
-        "lastCheckedAt": 1797173925,
-        "lastPostedAt": 1797173925,
-        "lastSignature": "5up2wGmbWXq9Ahx8JCcbERqjjZCMh3szQwRsAyDV1Tmrhs7DfQpMuDvnBtxJZFdRC1inz4GDMaJMb3rL5R3WCvkF",
+        "lastCheckedAt": 1797178777,
+        "lastPostedAt": 1797178757,
+        "lastSignature": "4f1h5Ai62DcMxNyqnbvqSvqSsnJqvqJJEPBQ78QTvqF3Q56L3LiipF81g2j9c5zxT2tp2zenv523cMp9ztmSGK4j",
         "coolingUntil": null,
         "coolingMoveBps": null,
         "lastError": null
       }
     },
     {
-      "mint": "FhH9X66CbMwTrqgEEN1oEvaeSR37U54nGjAPdAHQ1vc",
+      "mint": "78g7ux5jnzdA27TzygVwYHPV89JnnFEU7dtABQPgWGw3",
       "symbol": "TESTC",
       "name": "TESTC",
       "decimals": 9,
       "imageUrl": null,
-      "feedAddress": "DNVin6F4XmPKWd2paQr2zfFJxJwcMdDwW5hUMe5HSxQM",
+      "feedAddress": "944m1zRwxoMFuuHeL2MFdY8XS6qsu9rYHq2kQza3hXhd",
       "feed": {
-        "price": "1272885042",
+        "price": "1298507238",
         "expo": -9,
         "bandBps": 29,
-        "reserveUsdCents": "413594921",
-        "volume24hUsdCents": "33087593",
+        "reserveUsdCents": "411840872",
+        "volume24hUsdCents": "32947269",
         "lastTradeTs": "0",
-        "observedTs": "1797173925",
-        "postedTs": "1797173924",
-        "postedSlot": "431",
-        "updates": "8"
+        "observedTs": "1797178767",
+        "postedTs": "1797178767",
+        "postedSlot": "435",
+        "updates": "8",
+        "decimals": 9,
+        "riskFlags": 0,
+        "risk": {
+          "reported": [],
+          "unknown": []
+        },
+        "emaE18": "1274494527153192503"
       },
       "vault": {
         "ok": true,
         "view": {
-          "lowE18": "1269193675378200000",
-          "midE18": "1272885042000000000",
-          "highE18": "1276576408621800000",
+          "lowE18": "1294741567009800000",
+          "midE18": "1298507238000000000",
+          "highE18": "1302272908990200000",
+          "emaLowE18": "1270798493024448245",
+          "emaE18": "1274494527153192503",
+          "emaHighE18": "1278190561281936761",
+          "emaGapBps": 188,
           "bandBps": 29,
-          "reserveUsd": 4135949,
-          "ageSecs": 8
+          "reserveUsd": 4118408,
+          "reserveUsdCents": "411840872",
+          "ageSecs": 11,
+          "decimals": 9,
+          "riskFlags": 0
         }
       },
       "coingecko": {
-        "price": "1.272885042",
-        "reserveUsd": "4135949.219",
-        "volume24hUsd": "330875.9375",
-        "readAt": 1797173925
+        "price": "1.294135592",
+        "reserveUsd": "4125818.231",
+        "volume24hUsd": "330065.4585",
+        "readAt": 1797178777
       },
       "status": {
-        "lastCheckedAt": 1797173925,
-        "lastPostedAt": 1797173925,
-        "lastSignature": "4Vmmco7efJ8X1wccBjqZq56ztSUwoPJ47MLwnzTKeUY72dAHbsRqNfwsJDm4wEhsE6RxXJVCUKzXNVyMKobzH9K9",
+        "lastCheckedAt": 1797178777,
+        "lastPostedAt": 1797178768,
+        "lastSignature": "3LBfcbw8awr2WBrMmKE9bAE9MPr1eaFo4z7o86TZCuS51B44pBUt7Z7G3EbF8LXZ2RqFchSPVeLSfgofxW59qJiW",
         "coolingUntil": null,
         "coolingMoveBps": null,
         "lastError": null
       }
     },
     {
-      "mint": "Hee4hfeeiHc1ruQrswUrKzxQ5gwekmGSnNdT6pz1wRDQ",
+      "mint": "ESzkhTXz65LpxjRmq53mtGaJx7xnuroGvupaRcrVwXNK",
       "symbol": "TESTD",
       "name": "TESTD",
       "decimals": 6,
       "imageUrl": null,
-      "feedAddress": "BC8SRYNkjLWWqJKfzme4s2NLsrhRHmRrNGBuxHNc6qUj",
+      "feedAddress": "6sSbDrTdizHY5aCub9iWeiergZkBaFcXd5FNHY43gVXP",
       "feed": {
-        "price": "7233249815",
+        "price": "7365184178",
         "expo": -13,
-        "bandBps": 2394,
-        "reserveUsdCents": "844167",
-        "volume24hUsdCents": "67533",
+        "bandBps": 2398,
+        "reserveUsdCents": "842487",
+        "volume24hUsdCents": "67399",
         "lastTradeTs": "0",
-        "observedTs": "1797173925",
-        "postedTs": "1797173925",
-        "postedSlot": "432",
-        "updates": "8"
+        "observedTs": "1797178777",
+        "postedTs": "1797178777",
+        "postedSlot": "458",
+        "updates": "10",
+        "decimals": 6,
+        "riskFlags": 112,
+        "risk": {
+          "reported": [],
+          "unknown": ["mint authority", "freeze authority", "honeypot"]
+        },
+        "emaE18": "735115751370344"
       },
-      "vault": { "ok": false, "refusal": { "kind": "thin_liquidity", "reserveUsd": 8441 } },
+      "vault": {
+        "ok": false,
+        "refusal": {
+          "kind": "thin_liquidity",
+          "reserveUsd": 8424
+        }
+      },
       "coingecko": {
-        "price": "0.0007233249815",
-        "reserveUsd": "8441.67795",
-        "volume24hUsd": "675.334236",
-        "readAt": 1797173925
+        "price": "0.0007365184178",
+        "reserveUsd": "8424.876438",
+        "volume24hUsd": "673.990115",
+        "readAt": 1797178777
       },
       "status": {
-        "lastCheckedAt": 1797173926,
-        "lastPostedAt": 1797173926,
-        "lastSignature": "2JNnmBa5fvUq2CmgENZ7VBpbke7YPexf2QxVcNhBwpiku1WCjxLpCuDy5G76N7LbtFXgpcjdaGmWDcKiZbJc5aBj",
+        "lastCheckedAt": 1797178777,
+        "lastPostedAt": 1797178777,
+        "lastSignature": "46joZNEK8fes2xughQAm9U4P64w98rD8W39k1sergDxFz35bPghRJeJy6qSBefNGEyY7riBTm6RYhAXTJqRnxA9J",
         "coolingUntil": null,
         "coolingMoveBps": null,
         "lastError": null
       }
     },
     {
-      "mint": "4KxJ1FbMfz9oM13TkxcbqbD2TCrUWQZfrAsXrgvCctm4",
+      "mint": "D5qj29XCs8evEEKK4i9zs67Y76T6aZekotnTPGDJJj27",
       "symbol": "TESTE",
       "name": "TESTE",
       "decimals": 6,
       "imageUrl": null,
-      "feedAddress": "DcoJogmAoMv76qw9FHf7Rf1F46z5Rpg42A47raZAqDEZ",
+      "feedAddress": "6KnWNKLHuxr89JpW3Cn2tBSC4iNoSeYehxuvDL2p9sx4",
       "feed": {
-        "price": "8188624313",
+        "price": "8192404914",
         "expo": -11,
         "bandBps": 35,
-        "reserveUsdCents": "192117767",
-        "volume24hUsdCents": "15369421",
+        "reserveUsdCents": "190892648",
+        "volume24hUsdCents": "15271411",
         "lastTradeTs": "0",
-        "observedTs": "1797173895",
-        "postedTs": "1797173895",
-        "postedSlot": "361",
-        "updates": "7"
+        "observedTs": "1797178717",
+        "postedTs": "1797178717",
+        "postedSlot": "317",
+        "updates": "6",
+        "decimals": 6,
+        "riskFlags": 0,
+        "risk": {
+          "reported": [],
+          "unknown": []
+        },
+        "emaE18": "82482223323496650"
       },
       "vault": {
         "ok": true,
         "view": {
-          "lowE18": "81599641279045000",
-          "midE18": "81886243130000000",
-          "highE18": "82172844980955000",
+          "lowE18": "81637314968010000",
+          "midE18": "81924049140000000",
+          "highE18": "82210783311990000",
+          "emaLowE18": "82193535541864412",
+          "emaE18": "82482223323496650",
+          "emaHighE18": "82770911105128888",
+          "emaGapBps": 67,
           "bandBps": 35,
-          "reserveUsd": 1921177,
-          "ageSecs": 38
+          "reserveUsd": 1908926,
+          "reserveUsdCents": "190892648",
+          "ageSecs": 61,
+          "decimals": 6,
+          "riskFlags": 0
         }
       },
       "coingecko": {
-        "price": "0.1154031811",
-        "reserveUsd": "1914769.053",
-        "volume24hUsd": "153181.5243",
-        "readAt": 1797173925
+        "price": "0.1152665265",
+        "reserveUsd": "1906182.743",
+        "volume24hUsd": "152494.6194",
+        "readAt": 1797178777
       },
       "status": {
-        "lastCheckedAt": 1797173926,
-        "lastPostedAt": 1797173896,
-        "lastSignature": "2oLjPDo8nC9erPihT9m5S5txL4tvL6jpYHaSBE2VqupPRziFSM2A8AC2bVRi4V6V9V4MxF5yBEq8d76hM4jbj4km",
-        "coolingUntil": 1797174195,
-        "coolingMoveBps": 4093,
+        "lastCheckedAt": 1797178778,
+        "lastPostedAt": 1797178718,
+        "lastSignature": "hEnZsXJPnEYX3XXyFYYXYCyKEm4XPcuyGjpsGHUUZ2ritgDS8jLZ5teyZXRzVdJQGZXjWg6JqhMBNCPok9xJK8G",
+        "coolingUntil": 1797179017,
+        "coolingMoveBps": 4069,
         "lastError": null
       }
     },
     {
-      "mint": "2y8GqFBqBDTEggRo1bo2sJjoZVNaeWSyhWVSsos6oN7D",
+      "mint": "3EHgYimjREpUevvjmiDjhKESog5KccbytQLEJzqABndf",
       "symbol": "TESTF",
       "name": "TESTF",
       "decimals": 6,
       "imageUrl": null,
-      "feedAddress": "6FhSJa1MsvNgpgGnhSDZ64a222XCydD9AH5J8pz1zodv",
+      "feedAddress": "9quzhPubuu3x56sBXxXkMNJA4dYxBrNhYiJWpMyULTS5",
       "feed": {
-        "price": "9268883703",
+        "price": "9040301757",
         "expo": -12,
-        "bandBps": 61,
-        "reserveUsdCents": "54090624",
-        "volume24hUsdCents": "4327249",
+        "bandBps": 62,
+        "reserveUsdCents": "53913229",
+        "volume24hUsdCents": "4313058",
         "lastTradeTs": "0",
-        "observedTs": "1797173795",
-        "postedTs": "1797173795",
-        "postedSlot": "123",
-        "updates": "3"
+        "observedTs": "1797178647",
+        "postedTs": "1797178647",
+        "postedSlot": "150",
+        "updates": "3",
+        "decimals": 6,
+        "riskFlags": 0,
+        "risk": {
+          "reported": [],
+          "unknown": []
+        },
+        "emaE18": "9168173124659118"
       },
-      "vault": { "ok": false, "refusal": { "kind": "stale", "ageSecs": 138 } },
+      "vault": {
+        "ok": false,
+        "refusal": {
+          "kind": "stale",
+          "ageSecs": 131
+        }
+      },
       "coingecko": {
-        "price": "0.009275895581",
-        "reserveUsd": "539897.6581",
-        "volume24hUsd": "43191.81265",
-        "readAt": 1797173805
+        "price": "0.009040301757",
+        "reserveUsd": "539132.2903",
+        "volume24hUsd": "43130.58323",
+        "readAt": 1797178647
       },
       "status": {
-        "lastCheckedAt": 1797173806,
-        "lastPostedAt": 1797173796,
-        "lastSignature": "3tPzLXLGgqiAcyF1nbaMeu47qNfKPGMzUVajALCXxL4RSpdxy7krnecxjgEXacnSr3bj1R4p5aTFWqXND7mra42i",
+        "lastCheckedAt": 1797178648,
+        "lastPostedAt": 1797178648,
+        "lastSignature": "A3ySAFMZQqVYaDeWuDPUmu9twDzxxUx8AwDQNv3jWxQpR54er6Hyxn1VZirtCBhSuTXTg4a5iQCQ4zCYekyYZM9",
         "coolingUntil": null,
         "coolingMoveBps": null,
         "lastError": "CoinGecko returned no price"
+      }
+    },
+    {
+      "mint": "Euis8GBDD19T4MgcrtwZtrS8xxpKuJLgAYmeZDeUarU",
+      "symbol": "TESTG",
+      "name": "TESTG",
+      "decimals": 6,
+      "imageUrl": null,
+      "feedAddress": "HKurx9eMWVNH1UzeicqvUpMmkkyUXwc6Q13xVxWFZzXi",
+      "feed": {
+        "price": "2318060004",
+        "expo": -10,
+        "bandBps": 41,
+        "reserveUsdCents": "124676318",
+        "volume24hUsdCents": "9974105",
+        "lastTradeTs": "0",
+        "observedTs": "1797178767",
+        "postedTs": "1797178767",
+        "postedSlot": "436",
+        "updates": "9",
+        "decimals": 6,
+        "riskFlags": 1,
+        "risk": {
+          "reported": ["mint authority"],
+          "unknown": []
+        },
+        "emaE18": "231797648367149713"
+      },
+      "vault": {
+        "ok": false,
+        "refusal": {
+          "kind": "token_risk",
+          "flags": 1
+        }
+      },
+      "coingecko": {
+        "price": "0.2318862636",
+        "reserveUsd": "1248113.583",
+        "volume24hUsd": "99849.08665",
+        "readAt": 1797178777
+      },
+      "status": {
+        "lastCheckedAt": 1797178778,
+        "lastPostedAt": 1797178768,
+        "lastSignature": "4vDUkLc9Nig3KTFnHBtEreCQoSGxypZ2TXVBbPbGapxryWrKebUbmTrfaKM1bZWzTAg7Dt1MSUdQchJTCzMf3Apu",
+        "coolingUntil": null,
+        "coolingMoveBps": null,
+        "lastError": null
       }
     }
   ]

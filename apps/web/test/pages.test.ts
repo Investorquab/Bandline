@@ -80,6 +80,7 @@ describe("every page renders from real server responses", () => {
     expect(text).toContain("Stale: over 120 s");
     expect(text).toMatch(/Moved [\d.]+%, cooling \d+ min/);
     expect(text).toContain("Usable");
+    expect(text).toContain("Risk: mint authority");
     expect(document.querySelector(".cluster")?.textContent).toBe("Local validator");
     expect(document.querySelector("svg polyline")).not.toBeNull();
   });
@@ -91,6 +92,9 @@ describe("every page renders from real server responses", () => {
     ask?.click();
     await settle();
     expect(document.querySelector(".verdict.ok")?.textContent).toContain("Allowed by the vault program");
+    const sizes = document.querySelector(".size-table");
+    expect(sizes?.textContent).toContain("Sells for");
+    expect(sizes?.querySelectorAll("tbody tr").length).toBe(4);
   });
 
   it("one feed's page", async () => {
@@ -98,6 +102,8 @@ describe("every page renders from real server responses", () => {
     expect(text).toContain("TESTA");
     expect(text).toContain("Last posts");
     expect(text).toContain("On-chain and CoinGecko now");
+    expect(text).toContain("30-minute average");
+    expect(text).toContain("Token checks");
   });
 
   it("borrow page shows a refusal for the thin token", async () => {
@@ -115,7 +121,7 @@ describe("every page renders from real server responses", () => {
   });
 
   it("builders, how and counts pages", async () => {
-    expect(await visit("/builders")).toContain("117 bytes");
+    expect(await visit("/builders")).toContain("118 bytes");
     expect(await visit("/how")).toMatch(/guard|Guard/);
     const counts = await visit("/counts");
     expect(counts).toMatch(/\d/);

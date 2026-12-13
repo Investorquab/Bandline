@@ -24,7 +24,7 @@ function codeBlock(label: string, code: string): HTMLElement {
 }
 
 const TS_READ = `import { Connection, PublicKey } from "@solana/web3.js";
-import { check, decodeFeed, feedPda } from "@tailfeed/sdk";
+import { check, decodeFeed, feedPda, RISK, vaultLimit } from "@tailfeed/sdk";
 
 const conn = new Connection("https://api.devnet.solana.com");
 const info = await conn.getAccountInfo(feedPda(new PublicKey(MINT)));
@@ -34,12 +34,16 @@ const verdict = check(decodeFeed(info.data), Math.floor(Date.now() / 1000), {
   maxAgeSecs: 120,
   minReserveUsd: 25_000,
   maxBandBps: 1_500,
+  maxEmaGapBps: 2_000,
+  refuseRisk: RISK.MINT_AUTHORITY | RISK.FREEZE_AUTHORITY | RISK.HONEYPOT,
 });
-// verdict.ok: view.lowE18, view.midE18, view.highE18 (USD, 18 decimals)
-// otherwise verdict.refusal.kind: stale, thin_liquidity, band_too_wide, never_posted`;
+// verdict.ok: view.lowE18, view.midE18, view.highE18, view.emaE18 (USD, 18 decimals)
+// vaultLimit(view, amount): what the collateral sells for in the pool, and 40% of it
+// otherwise verdict.refusal.kind: stale, thin_liquidity, band_too_wide,
+// token_risk, moving_fast, never_posted`;
 
 const RUST_READ = `use anchor_spl::token::Mint;
-use tailfeed::{reader::{self, Policy}, Feed, FEED_SEED};
+use tailfeed::{reader::{self, Policy}, risk, Feed, FEED_SEED};
 
 #[derive(Accounts)]
 pub struct Borrow<'info> {
@@ -55,13 +59,22 @@ pub struct Borrow<'info> {
     pub feed: Account<'info, Feed>,
 }
 
-let policy = Policy { max_age_secs: 120, min_reserve_usd: 25_000, max_band_bps: 1_500 };
+let policy = Policy {
+    max_age_secs: 120,
+    min_reserve_usd: 25_000,
+    max_band_bps: 1_500,
+    max_ema_gap_bps: 2_000,
+    refuse_risk: risk::MINT_AUTHORITY | risk::FREEZE_AUTHORITY | risk::HONEYPOT,
+};
 let now = Clock::get()?.unix_timestamp;
 let view = reader::check(&ctx.accounts.feed, now, &policy)
     .map_err(|_| error!(MyError::PriceNotUsable))?;
-// Value collateral with the decimals Tailfeed signed, not ones a caller passes:
-let value_cents = view.value_cents(amount, view.low_e18).ok_or(error!(MyError::Overflow))?;
-// Take debt at view.high_e18.`;
+// Value collateral with the decimals Tailfeed signed, not ones a caller passes,
+// at the lower of the band and the 30-minute average, and at what selling all
+// of it into the signed pool reserve would return:
+let price = view.cautious_low_e18();
+let value_cents = view.exit_value_cents(amount, price).ok_or(error!(MyError::Overflow))?;
+// Take debt at view.cautious_high_e18().`;
 
 function quoteSnippet(origin: string): string {
   return `import { PublicKey, TransactionInstruction } from "@solana/web3.js";
@@ -77,7 +90,7 @@ const ixs = q.instructions.map((i) => new TransactionInstruction({
 }
 
 const LAYOUT: [string, string, string][] = [
-  ["0", "8", 'tag "TAILFD02"'],
+  ["0", "8", 'tag "TAILFD03"'],
   ["8", "32", "Tailfeed program id"],
   ["40", "32", "token mint"],
   ["72", "8", "price, u64"],
@@ -87,6 +100,11 @@ const LAYOUT: [string, string, string][] = [
   ["100", "8", "last trade time, i64 (0 when CoinGecko gives none)"],
   ["108", "8", "time CoinGecko was read, i64"],
   ["116", "1", "token decimals, u8 (at most 18, and the same on every post)"],
+  [
+    "117",
+    "1",
+    "risk flags, u8: bit 0 mint authority, 1 freeze authority, 2 honeypot; bits 4 to 6 the same checks unknown",
+  ],
 ];
 
 export const buildersPage: Page = (root, store) => {
@@ -135,7 +153,7 @@ export const buildersPage: Page = (root, store) => {
       h(
         "p",
         null,
-        "117 bytes, little-endian. The program rejects any other length, tag, program id or mint, and decimals that differ from the feed's first post.",
+        "118 bytes, little-endian. The program rejects any other length, tag, program id or mint, decimals that differ from the feed's first post, and risk flags with undefined bits.",
       ),
       h(
         "div",

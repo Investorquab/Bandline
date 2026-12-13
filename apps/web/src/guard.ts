@@ -1,7 +1,7 @@
 import type { FeedsResponse, Refusal, TokenRow } from "./api.js";
 import { formatAge, formatBand, groupDigits } from "./format.js";
 
-export type GuardKind = "usable" | "thin" | "stale" | "wide" | "cooling" | "never" | "bad";
+export type GuardKind = "usable" | "thin" | "stale" | "wide" | "risky" | "fast" | "cooling" | "never" | "bad";
 
 export interface GuardState {
   kind: GuardKind;
@@ -30,7 +30,41 @@ export function guardState(row: TokenRow, now: number, policy: FeedsResponse["va
   if (f.bandBps > policy.maxBandBps) {
     return { kind: "wide", label: `Band over ${formatBand(policy.maxBandBps).slice(1)}` };
   }
+  if ((f.riskFlags & policy.refuseRisk) !== 0) {
+    return { kind: "risky", label: `Risk: ${f.risk.reported.join(", ")}` };
+  }
+  const gap = emaGapBps(f);
+  if (gap !== null && gap > policy.maxEmaGapBps) {
+    return { kind: "fast", label: `${Math.round(gap / 100)}% off its average` };
+  }
   return { kind: "usable", label: "Usable" };
+}
+
+/** Gap between the price and its 30-minute average, in basis points, as the reader measures it. */
+export function emaGapBps(f: TokenRow["feed"]): number | null {
+  if (!f || f.updates === "0") return null;
+  const mid = toE18(BigInt(f.price), f.expo);
+  if (mid === null) return null;
+  const ema = BigInt(f.emaE18 || "0") === 0n ? mid : BigInt(f.emaE18);
+  if (ema === 0n) return null;
+  const diff = mid > ema ? mid - ema : ema - mid;
+  return Number((diff * 10_000n) / ema);
+}
+
+function toE18(price: bigint, expo: number): bigint | null {
+  if (expo < -30 || expo > 0) return null;
+  const shift = expo + 18;
+  return shift >= 0 ? price * 10n ** BigInt(shift) : price / 10n ** BigInt(-shift);
+}
+
+/**
+ * What selling tokens worth `valueCents` returns from a pool holding
+ * `reserveUsdCents` in total, half on each side: the vault's exit value.
+ */
+export function exitValueCents(valueCents: bigint, reserveUsdCents: bigint): bigint {
+  const depth = reserveUsdCents / 2n;
+  if (depth === 0n || valueCents === 0n) return 0n;
+  return (valueCents * depth) / (depth + valueCents);
 }
 
 function shortUsd(n: number): string {
@@ -59,7 +93,15 @@ export function refusalSentence(
     case "BandTooWide":
       return `The price band is ${f ? formatBand(f.bandBps) : "too wide"}, wider than the vault's ${formatBand(policy.maxBandBps)} limit.`;
     case "BorrowTooLarge":
-      return "The loan is more than 40% of the collateral's value at the low edge of the band.";
+      return "The loan is more than 40% of what the collateral would sell for in the token's pool, at the cautious price.";
+    case "PriceMovingFast": {
+      const gap = emaGapBps(f ?? null);
+      return `The price is ${gap === null ? "too far" : `${(gap / 100).toFixed(1)}%`} away from its 30-minute average, more than the vault's ${policy.maxEmaGapBps / 100}%. A thin pool is easiest to push in a fast move, so the vault waits for the average to catch up.`;
+    }
+    case "TokenRisk": {
+      const what = f?.risk.reported.join(" and ") || "a risk the vault refuses";
+      return `CoinGecko reports ${what} for this token, signed with its price. Whoever holds that authority could mint new supply or freeze holders, so the vault won't lend against it.`;
+    }
     case "BadPrice":
       return "The feed's price can't be used.";
     case "MathOverflow":
@@ -80,16 +122,27 @@ export function refusalShort(r: Refusal): string {
       return `thin, $${groupDigits(String(r.reserveUsd))}`;
     case "band_too_wide":
       return `band ${formatBand(r.bandBps)}`;
+    case "token_risk":
+      return "token risk";
+    case "moving_fast":
+      return `${Math.round(r.gapBps / 100)}% off its average`;
     case "bad_price":
       return "bad price";
   }
 }
 
-/** Parses the vault's log line for the collateral value and the limit. */
-export function vaultFigures(logs: string[]): { valueCents: bigint; limitCents: bigint } | null {
+/** Parses the vault's log line: value at the cautious price, what it sells for, and the limit. */
+export function vaultFigures(
+  logs: string[],
+): { quotedCents: bigint; exitCents: bigint; limitCents: bigint } | null {
   for (const l of logs) {
-    const m = /collateral worth (\d+) cents at the low edge, limit (\d+) cents/.exec(l);
-    if (m?.[1] && m[2]) return { valueCents: BigInt(m[1]), limitCents: BigInt(m[2]) };
+    const m =
+      /collateral (\d+) cents at the cautious price, (\d+) cents if sold into the pool, limit (\d+) cents/.exec(
+        l,
+      );
+    if (m?.[1] && m[2] && m[3]) {
+      return { quotedCents: BigInt(m[1]), exitCents: BigInt(m[2]), limitCents: BigInt(m[3]) };
+    }
   }
   return null;
 }

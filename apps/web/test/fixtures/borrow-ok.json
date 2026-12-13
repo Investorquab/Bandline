@@ -1,4 +1,6 @@
 {
   "allowed": true,
-  "logs": ["tailvault: collateral worth 207000 cents at the low edge, limit 82800 cents, asked 50000"]
+  "logs": [
+    "tailvault: collateral 204710 cents at the cautious price, 204349 cents if sold into the pool, limit 81739 cents, asked 50000"
+  ]
 }

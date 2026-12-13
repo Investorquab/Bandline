@@ -495,6 +495,11 @@ table {
 .guard-stale .guard-mark {
   background: var(--red-dark);
 }
+.guard-risky .guard-mark,
+.guard-fast .guard-mark {
+  background: var(--red-dark);
+  border-radius: 50%;
+}
 .guard-cooling .guard-mark {
   background: var(--amber);
 }
@@ -833,4 +838,16 @@ table {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Size table under a borrow verdict */
+.size-table {
+  margin-top: 12px;
+}
+.size-table caption {
+  caption-side: bottom;
+  text-align: left;
+  padding-top: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
 }

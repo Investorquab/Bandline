@@ -1,5 +1,5 @@
 {
   "allowed": false,
   "reason": "ThinLiquidity",
-  "logs": ["tailvault: refused, ThinLiquidity { reserve_usd: 8441 }"]
+  "logs": ["tailvault: refused, ThinLiquidity { reserve_usd: 8424 }"]
 }

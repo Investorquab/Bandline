@@ -11,7 +11,7 @@ import {
   groupDigits,
   shortKey,
 } from "../format.js";
-import { tokenLabel } from "../guard.js";
+import { emaGapBps, tokenLabel } from "../guard.js";
 import type { Page } from "../main.js";
 import { link } from "../router.js";
 
@@ -150,6 +150,9 @@ export const feedPage: Page = (root, store, params) => {
             cg?.volume24hUsd ? `$${groupDigits(cg.volume24hUsd.split(".")[0] ?? "0")}` : "",
           ),
           factRow("Band", f ? formatBand(f.bandBps) : "", ""),
+          factRow("30-minute average", f ? emaText(f.emaE18, f.expo) : "", ""),
+          factRow("Off its average", f ? gapText(emaGapBps(f)) : "", ""),
+          factRow("Token checks", f ? riskText(f.risk) : "", ""),
           factRow(
             "Read from CoinGecko",
             f ? `${formatAge(store.nowSecs() - Number(f.observedTs))} ago` : "",
@@ -193,3 +196,24 @@ export const feedPage: Page = (root, store, params) => {
     chart.stop();
   };
 };
+
+/** The average, cut to the price's own digits so it reads like the price. */
+function emaText(emaE18: string, expo: number): string {
+  const e = BigInt(emaE18 || "0");
+  if (e === 0n) return "starts at the next post";
+  const shift = 18 + expo;
+  const scaled = shift >= 0 ? e / 10n ** BigInt(shift) : e * 10n ** BigInt(-shift);
+  return decimalText(scaled.toString(), expo);
+}
+
+function gapText(bps: number | null): string {
+  return bps === null ? "" : `${(bps / 100).toFixed(2)}%`;
+}
+
+/** CoinGecko's authority and honeypot checks, as signed with the price. */
+function riskText(r: { reported: string[]; unknown: string[] }): string {
+  const parts: string[] = [];
+  if (r.reported.length) parts.push(`reported: ${r.reported.join(", ")}`);
+  if (r.unknown.length) parts.push(`unknown: ${r.unknown.join(", ")}`);
+  return parts.length ? parts.join("; ") : "no mint or freeze authority, not a honeypot";
+}

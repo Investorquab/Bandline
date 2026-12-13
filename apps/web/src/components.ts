@@ -12,7 +12,7 @@ import {
   toBaseUnits,
   toCents,
 } from "./format.js";
-import { guardState, refusalSentence, tokenLabel, vaultFigures } from "./guard.js";
+import { exitValueCents, guardState, refusalSentence, tokenLabel, vaultFigures } from "./guard.js";
 import { link } from "./router.js";
 import type { FeedStore } from "./store.js";
 
@@ -297,6 +297,54 @@ export function suggestedAmount(row: TokenRow | undefined, usd: number): string 
   return groupDigits(String(Math.round(rounded)));
 }
 
+/**
+ * How the vault's limit grows with position size at this pool depth: the
+ * value at the cautious price grows with the amount, what it sells for
+ * doesn't. The first row is the program's own answer; the rest scale it.
+ */
+function sizeTable(quotedCents: bigint, reserveUsdCents: bigint, typed: string, row: TokenRow): HTMLElement {
+  const base = Number(typed.replace(/[,\s_]/g, ""));
+  const rows = [1n, 10n, 100n, 1000n].map((k) => {
+    const q = quotedCents * k;
+    const exit = exitValueCents(q, reserveUsdCents);
+    const amt = Number.isFinite(base) ? groupDigits(String(Math.round(base * Number(k)))) : `${k}×`;
+    return h(
+      "tr",
+      null,
+      h("td", null, `${amt} ${tokenLabel(row)}`),
+      h("td", { class: "r" }, formatDollars(q)),
+      h("td", { class: "r" }, formatDollars(exit)),
+      h("td", { class: "r" }, formatDollars((exit * 4_000n) / 10_000n)),
+    );
+  });
+  return h(
+    "div",
+    { class: "table-wrap size-table" },
+    h(
+      "table",
+      { class: "mini num" },
+      h(
+        "caption",
+        null,
+        "Bigger positions sell for less per token. The first row is the program's answer; the others scale it at the same price and pool.",
+      ),
+      h(
+        "thead",
+        null,
+        h(
+          "tr",
+          null,
+          h("th", { scope: "col" }, "Amount"),
+          h("th", { scope: "col", class: "r" }, "At the price"),
+          h("th", { scope: "col", class: "r" }, "Sells for"),
+          h("th", { scope: "col", class: "r" }, "Vault lends"),
+        ),
+      ),
+      h("tbody", null, rows),
+    ),
+  );
+}
+
 /** "Try to borrow": the demo vault judges a loan against the live feed. */
 export function borrowPanel(store: FeedStore, initial: string | null) {
   const sel = tokenSelect(store, initial, "borrow-token");
@@ -371,9 +419,11 @@ export function borrowPanel(store: FeedStore, initial: string | null) {
           h(
             "p",
             { class: "num" },
-            `Collateral worth ${formatDollars(figs.valueCents)} at the low edge of the band. The vault lends up to 40% of that: ${formatDollars(figs.limitCents)}.`,
+            `Collateral worth ${formatDollars(figs.quotedCents)} at the cautious price. Sold into the token's pool it would fetch ${formatDollars(figs.exitCents)}, and the vault lends up to 40% of that: ${formatDollars(figs.limitCents)}.`,
           ),
         );
+        if (row.feed)
+          lines.push(sizeTable(figs.quotedCents, BigInt(row.feed.reserveUsdCents), amount.value, row));
       }
       if (r.allowed) {
         replace(
@@ -413,7 +463,7 @@ export function borrowPanel(store: FeedStore, initial: string | null) {
     h(
       "p",
       { class: "panel-intro" },
-      "Tailvault is a demo lender on Solana. It reads the feed account on-chain and refuses a price that is old, thin or too uncertain. This runs the program as a simulation, so nothing is signed or paid.",
+      "Tailvault is a demo lender on Solana. It reads the feed account on-chain, refuses a price that is old, thin, too uncertain or moving too fast, and values your collateral at what it would sell for. This runs the program as a simulation, so nothing is signed or paid.",
     ),
     form,
     result,

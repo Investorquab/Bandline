@@ -47,7 +47,13 @@ interface Walker {
   jumpBy?: number;
   frozen?: boolean;
   gone?: boolean;
+  /** What the stand-in token info says; left out, CoinGecko says nothing. */
+  mintAuthority?: string;
+  freezeAuthority?: string;
+  isHoneypot?: boolean;
 }
+
+const SAFE = { mintAuthority: "no", freezeAuthority: "no", isHoneypot: false };
 
 function fmt(n: number): string {
   return n.toPrecision(10).replace(/0+$/, "").replace(/\.$/, "");
@@ -112,12 +118,14 @@ async function main() {
   const fake = new FakeCoinGecko();
   await fake.start();
   const walkers: Walker[] = [
-    { symbol: "TESTA", price: 0.04127, reserve: 2_310_000, decimals: 6 },
-    { symbol: "TESTB", price: 0.01893, reserve: 868_000, decimals: 6 },
-    { symbol: "TESTC", price: 1.274, reserve: 4_120_000, decimals: 9 },
+    { symbol: "TESTA", price: 0.04127, reserve: 2_310_000, decimals: 6, ...SAFE },
+    { symbol: "TESTB", price: 0.01893, reserve: 868_000, decimals: 6, ...SAFE },
+    { symbol: "TESTC", price: 1.274, reserve: 4_120_000, decimals: 9, ...SAFE },
     { symbol: "TESTD", price: 0.000734, reserve: 8_412, decimals: 6 },
-    { symbol: "TESTE", price: 0.08251, reserve: 1_920_000, decimals: 6, jumpAt: 150, jumpBy: 1.41 },
-    { symbol: "TESTF", price: 0.00917, reserve: 541_000, decimals: 6, frozen: true },
+    { symbol: "TESTE", price: 0.08251, reserve: 1_920_000, decimals: 6, jumpAt: 150, jumpBy: 1.41, ...SAFE },
+    { symbol: "TESTF", price: 0.00917, reserve: 541_000, decimals: 6, frozen: true, ...SAFE },
+    // Its issuer can still mint: the vault refuses it whatever the price.
+    { symbol: "TESTG", price: 0.2318, reserve: 1_240_000, decimals: 6, ...SAFE, mintAuthority: "yes" },
   ].map((w) => ({ ...w, mint: Keypair.generate().publicKey.toBase58() }));
   const started = Date.now();
   const publish = () => {
@@ -130,6 +138,9 @@ async function main() {
         symbol: w.symbol,
         decimals: w.decimals,
         poolReserve: fmt(w.reserve),
+        mintAuthority: w.mintAuthority ?? null,
+        freezeAuthority: w.freezeAuthority ?? null,
+        isHoneypot: w.isHoneypot ?? null,
       });
     }
   };
