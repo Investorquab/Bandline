@@ -19,13 +19,13 @@ declare_id!("HsVpEFnPXMgwfWZDsEsgkcjgUD8dWswZ1bMtpbEVF14x");
 pub mod tailvault {
     use super::*;
 
-    /// `collateral_amount` is in the token's base units. Succeeds and emits
-    /// `BorrowAllowed` when the loan fits; fails with a `VaultError` that
-    /// names the reason when it doesn't.
+    /// `collateral_amount` is in the token's base units; the decimals come
+    /// from the feed, signed with the price, never from the caller. Succeeds
+    /// and emits `BorrowAllowed` when the loan fits; fails with a
+    /// `VaultError` that names the reason when it doesn't.
     pub fn check_borrow(
         ctx: Context<CheckBorrow>,
         collateral_amount: u64,
-        collateral_decimals: u8,
         borrow_usd_cents: u64,
     ) -> Result<()> {
         let feed = &ctx.accounts.feed;
@@ -40,9 +40,9 @@ pub mod tailvault {
             error!(VaultError::from(r))
         })?;
 
-        let value_cents =
-            collateral_value_cents(collateral_amount, collateral_decimals, view.low_e18)
-                .ok_or_else(|| error!(VaultError::MathOverflow))?;
+        let value_cents = view
+            .value_cents(collateral_amount, view.low_e18)
+            .ok_or_else(|| error!(VaultError::MathOverflow))?;
         let max_cents = value_cents * LTV_BPS / 10_000;
         msg!(
             "tailvault: collateral worth {} cents at the low edge, limit {} cents, asked {}",
@@ -67,14 +67,6 @@ pub mod tailvault {
     }
 }
 
-/// Value in USD cents of `amount` base units at `price_e18` USD per token.
-pub fn collateral_value_cents(amount: u64, decimals: u8, price_e18: u128) -> Option<u128> {
-    // cents = amount * price_e18 * 100 / 10^(decimals + 18)
-    let scale = 10u128.checked_pow(decimals as u32)?;
-    let per_unit = (amount as u128).checked_mul(price_e18)?;
-    Some(per_unit / scale / 10_000_000_000_000_000)
-}
-
 #[derive(Accounts)]
 pub struct CheckBorrow<'info> {
     /// Owned by Tailfeed (checked by `Account`) and at the feed address for its mint.
@@ -90,24 +82,4 @@ pub struct BorrowAllowed {
     pub max_borrow_usd_cents: u64,
     pub price_age_secs: i64,
     pub band_bps: u32,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::collateral_value_cents;
-
-    #[test]
-    fn values_collateral() {
-        // 1,000 tokens with 6 decimals at $0.04127 = $41.27
-        let price_e18 = 41_270_000_000_000_000u128;
-        assert_eq!(
-            collateral_value_cents(1_000_000_000, 6, price_e18),
-            Some(4_127)
-        );
-        // 9 decimals, 2.5 tokens at $2
-        assert_eq!(
-            collateral_value_cents(2_500_000_000, 9, 2_000_000_000_000_000_000),
-            Some(500)
-        );
-    }
 }

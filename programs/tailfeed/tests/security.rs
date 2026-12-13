@@ -128,3 +128,22 @@ fn refuses_price_that_scales_to_zero() {
     q.expo = -30;
     assert_err(env.post_quote(&q), E::BadPrice);
 }
+
+/// F-2: decimals are signed with the price and can't change afterwards.
+#[test]
+fn keeps_the_first_signed_decimals() {
+    let mut env = setup();
+    env.post_quote(&quote(env.mint, 4_127_000, START_TS)).unwrap();
+    assert_eq!(env.feed_state().decimals, 6);
+    let mut q = quote(env.mint, 4_127_000, START_TS + 1);
+    q.decimals = 0;
+    assert_err(env.post_quote(&q), E::DecimalsChanged);
+}
+
+#[test]
+fn refuses_more_than_eighteen_decimals() {
+    let mut env = setup();
+    let mut q = quote(env.mint, 4_127_000, START_TS);
+    q.decimals = 19;
+    assert_err(env.post_quote(&q), E::BadQuote);
+}

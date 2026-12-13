@@ -13,6 +13,7 @@ export interface Feed {
   postedTs: bigint;
   postedSlot: bigint;
   updates: bigint;
+  decimals: number;
   bump: number;
 }
 
@@ -30,7 +31,7 @@ export interface Config extends GuardSettings {
   bump: number;
 }
 
-export const FEED_SIZE = 8 + 32 + 8 + 4 + 4 + 7 * 8 + 1;
+export const FEED_SIZE = 8 + 32 + 8 + 4 + 4 + 7 * 8 + 1 + 1;
 export const CONFIG_SIZE = 8 + 32 + 32 + 4 * 5 + 1;
 
 function checkDisc(data: Uint8Array, disc: readonly number[], name: string) {
@@ -73,7 +74,8 @@ export function decodeFeed(data: Uint8Array): Feed {
     postedTs: i64(),
     postedSlot: u64(),
     updates: u64(),
-    bump: data[o] ?? 0,
+    decimals: data[o] ?? 0,
+    bump: data[o + 1] ?? 0,
   };
 }
 

@@ -28,7 +28,7 @@ export const howPage: Page = (root, store) => {
         h(
           "p",
           null,
-          "Solana's built-in Ed25519 program verifies the publisher's signature over the 116-byte quote: price, pool reserve, 24 h volume, the time CoinGecko was read, the token and the Tailfeed program id.",
+          "Solana's built-in Ed25519 program verifies the publisher's signature over the 117-byte quote: price, the token's decimals, pool reserve, 24 h volume, the time CoinGecko was read, the token and the Tailfeed program id.",
         ),
       ),
       h(

@@ -26,6 +26,7 @@ fn shared_vectors_match() {
             volume_24h_usd_cents: s("volume_24h_usd_cents").parse().unwrap(),
             last_trade_ts: s("last_trade_ts").parse().unwrap(),
             observed_ts: s("observed_ts").parse().unwrap(),
+            decimals: q["decimals"].as_u64().unwrap() as u8,
         };
         let bytes = quote.to_bytes();
         assert_eq!(hex(&bytes), s("hex"), "{}", s("name"));

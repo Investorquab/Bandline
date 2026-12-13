@@ -69,7 +69,6 @@ export function postUpdateIx(mint: PublicKey, programId = TAILFEED_PROGRAM_ID) {
 export function checkBorrowIx(
   mint: PublicKey,
   collateralAmount: bigint,
-  collateralDecimals: number,
   borrowUsdCents: bigint,
   feedProgramId = TAILFEED_PROGRAM_ID,
   vaultProgramId = TAILVAULT_PROGRAM_ID,
@@ -77,11 +76,6 @@ export function checkBorrowIx(
   return new TransactionInstruction({
     programId: vaultProgramId,
     keys: [{ pubkey: feedPda(mint, feedProgramId), isSigner: false, isWritable: false }],
-    data: data(
-      DISC.checkBorrow,
-      u64(collateralAmount),
-      Uint8Array.of(collateralDecimals),
-      u64(borrowUsdCents),
-    ),
+    data: data(DISC.checkBorrow, u64(collateralAmount), u64(borrowUsdCents)),
   });
 }

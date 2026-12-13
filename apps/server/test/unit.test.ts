@@ -43,6 +43,27 @@ describe("CoinGecko client", () => {
     expect(err.status).toBe(401);
   });
 
+  it("reads name and decimals for configured tokens", async () => {
+    const cg = coinGecko(fake.base, "x-cg-pro-api-key", "test-key");
+    const info = await cg.tokenInfo([a, Keypair.generate().publicKey.toBase58()]);
+    expect(info.size).toBe(1);
+    expect(info.get(a)).toEqual({ symbol: "AAA", name: "AAA", decimals: 5, imageUrl: null });
+  });
+
+  it("marks missing decimals as unknown, never as zero", async () => {
+    const b = Keypair.generate().publicKey.toBase58();
+    fake.tokens.set(b, { price: "1", reserve: "1", volume: "1", symbol: "BBB", poolReserve: "50000" });
+    try {
+      const cg = coinGecko(fake.base, "x-cg-pro-api-key", "test-key");
+      const pools = await cg.trendingTokens(1);
+      expect(pools.find((t) => t.mint === b)?.decimals).toBeNaN();
+      expect(pickTokens(pools, 10, 0, 1e9).map((t) => t.mint)).toEqual([a]);
+      expect(Number.isNaN((await cg.tokenInfo([b])).get(b)?.decimals)).toBe(true);
+    } finally {
+      fake.tokens.delete(b);
+    }
+  });
+
   it("reads trending pools with their tokens", async () => {
     const cg = coinGecko(fake.base, "x-cg-pro-api-key", "test-key");
     const pools = await cg.trendingTokens(2);
@@ -81,6 +102,12 @@ describe("picking tokens", () => {
     );
     expect(picked.map((t) => t.mint)).toEqual([m1, m3]);
   });
+  it("skips tokens whose decimals the program would refuse", () => {
+    const good = Keypair.generate().publicKey.toBase58();
+    const odd = (d: number) => ({ ...p(Keypair.generate().publicKey.toBase58(), 100_000), decimals: d });
+    const picked = pickTokens([odd(Number.NaN), odd(19), odd(-1), odd(6.5), p(good, 100_000)], 10, 0, 1e9);
+    expect(picked.map((t) => t.mint)).toEqual([good]);
+  });
   it("stops at the count", () => {
     const list = Array.from({ length: 5 }, () => p(Keypair.generate().publicKey.toBase58(), 100_000));
     expect(pickTokens(list, 3, 0, 1e9)).toHaveLength(3);
@@ -101,6 +128,7 @@ describe("quoting", () => {
         lastTradeTs: 1_800_000_000,
       },
       mint,
+      6,
       TAILFEED_PROGRAM_ID,
       1_800_000_005,
       pub,
@@ -127,6 +155,7 @@ describe("quoting", () => {
         lastTradeTs: null,
       },
       mint,
+      6,
       TAILFEED_PROGRAM_ID,
       1,
       Keypair.generate(),

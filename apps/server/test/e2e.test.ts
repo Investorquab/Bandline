@@ -163,11 +163,11 @@ describe.skipIf(!hasValidator())("end to end on a local validator", () => {
 
   it("runs the vault's check: allowed, too large, thin", async () => {
     // 100,000 LQD at the low edge of a 44 bps band: 4,127 * 0.9956 = 4,108.84; 40% = 1,643.53
-    const ok = await feeder.chain.simulateBorrow(new PublicKey(liquid), 100_000_000_000n, 6, 164_353n);
+    const ok = await feeder.chain.simulateBorrow(new PublicKey(liquid), 100_000_000_000n, 164_353n);
     expect(ok.allowed).toBe(true);
-    const big = await feeder.chain.simulateBorrow(new PublicKey(liquid), 100_000_000_000n, 6, 164_354n);
+    const big = await feeder.chain.simulateBorrow(new PublicKey(liquid), 100_000_000_000n, 164_354n);
     expect(big).toMatchObject({ allowed: false, reason: "BorrowTooLarge" });
-    const th = await feeder.chain.simulateBorrow(new PublicKey(thin), 1_000_000_000n, 9, 1n);
+    const th = await feeder.chain.simulateBorrow(new PublicKey(thin), 1_000_000_000n, 1n);
     expect(th).toMatchObject({ allowed: false, reason: "ThinLiquidity" });
   }, 30_000);
 

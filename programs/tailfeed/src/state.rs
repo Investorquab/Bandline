@@ -40,5 +40,7 @@ pub struct Feed {
     pub posted_ts: i64,
     pub posted_slot: u64,
     pub updates: u64,
+    /// Token decimals, signed with each quote. Fixed after the first post.
+    pub decimals: u8,
     pub bump: u8,
 }

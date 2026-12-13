@@ -22,6 +22,7 @@ export interface PriceView {
   bandBps: number;
   reserveUsd: number;
   ageSecs: number;
+  decimals: number;
 }
 
 export type CheckResult = { ok: true; view: PriceView } | { ok: false; refusal: Refusal };
@@ -48,6 +49,7 @@ export function check(feed: Feed, nowSecs: number, policy: Policy): CheckResult 
       bandBps: feed.bandBps,
       reserveUsd,
       ageSecs,
+      decimals: feed.decimals,
     },
   };
 }

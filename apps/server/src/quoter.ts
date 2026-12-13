@@ -8,6 +8,7 @@ export type QuoteResult = { ok: true; signed: SignedQuote } | { ok: false; reaso
 export function quoteFrom(
   snap: TokenSnapshot,
   mint: PublicKey,
+  decimals: number,
   programId: PublicKey,
   observedTs: number,
   publisher: Keypair,
@@ -23,6 +24,7 @@ export function quoteFrom(
     volume24hUsdCents: (snap.volume24hUsd && usdToCents(snap.volume24hUsd)) || 0n,
     lastTradeTs: BigInt(snap.lastTradeTs ?? 0),
     observedTs: BigInt(observedTs),
+    decimals,
   };
   return { ok: true, signed: signQuote(quote, publisher.secretKey) };
 }

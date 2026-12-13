@@ -115,7 +115,7 @@ describe("every page renders from real server responses", () => {
   });
 
   it("builders, how and counts pages", async () => {
-    expect(await visit("/builders")).toContain("116");
+    expect(await visit("/builders")).toContain("117 bytes");
     expect(await visit("/how")).toMatch(/guard|Guard/);
     const counts = await visit("/counts");
     expect(counts).toMatch(/\d/);

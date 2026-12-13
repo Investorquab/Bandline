@@ -83,6 +83,7 @@ function sampleQuote(): Quote {
     volume24hUsdCents: 0n,
     lastTradeTs: 1_800_000_000n,
     observedTs: 1_800_000_003n,
+    decimals: 5,
   };
 }
 
@@ -140,8 +141,9 @@ function feedBytes(over: Partial<Record<string, bigint | number>> = {}): Uint8Ar
   v.setBigUint64(56, BigInt(f.reserve), true);
   v.setBigInt64(80, BigInt(f.observed), true);
   v.setBigUint64(104, BigInt(f.updates), true);
-  b[112] = 254;
-  expect(b.length).toBe(113);
+  b[112] = 6;
+  b[113] = 254;
+  expect(b.length).toBe(114);
   return b;
 }
 
@@ -153,6 +155,7 @@ describe("feed and reader", () => {
     expect(f.bandBps).toBe(45);
     expect(f.observedTs).toBe(1_800_000_000n);
     expect(f.updates).toBe(1n);
+    expect(f.decimals).toBe(6);
     expect(f.bump).toBe(254);
   });
 

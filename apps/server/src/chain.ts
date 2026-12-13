@@ -171,12 +171,12 @@ export class Chain {
   }
 
   /** Runs the demo vault's check without signing or paying anything. */
-  async simulateBorrow(mint: PublicKey, amount: bigint, decimals: number, borrowCents: bigint) {
+  async simulateBorrow(mint: PublicKey, amount: bigint, borrowCents: bigint) {
     const { blockhash } = await this.conn.getLatestBlockhash("confirmed");
     const msg = new TransactionMessage({
       payerKey: this.relayer.publicKey,
       recentBlockhash: blockhash,
-      instructions: [checkBorrowIx(mint, amount, decimals, borrowCents, this.feedProgram, this.vaultProgram)],
+      instructions: [checkBorrowIx(mint, amount, borrowCents, this.feedProgram, this.vaultProgram)],
     }).compileToV0Message();
     const sim = await this.conn.simulateTransaction(new VersionedTransaction(msg), {
       sigVerify: false,

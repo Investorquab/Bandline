@@ -37,6 +37,18 @@ pub struct PriceView {
     pub band_bps: u32,
     pub reserve_usd: u64,
     pub age_secs: i64,
+    /// Token decimals, signed with the price.
+    pub decimals: u8,
+}
+
+impl PriceView {
+    /// USD cents that `amount` base units are worth at `price_e18`, usually
+    /// `low_e18` for collateral. `None` on overflow.
+    pub fn value_cents(&self, amount: u64, price_e18: u128) -> Option<u128> {
+        let scale = 10u128.checked_pow(self.decimals as u32)?;
+        // cents = amount * price_e18 * 100 / 10^(decimals + 18)
+        Some((amount as u128).checked_mul(price_e18)? / scale / 10_000_000_000_000_000)
+    }
 }
 
 pub fn check(feed: &Feed, now: i64, policy: &Policy) -> Result<PriceView, Refusal> {
@@ -68,5 +80,24 @@ pub fn check(feed: &Feed, now: i64, policy: &Policy) -> Result<PriceView, Refusa
         band_bps: feed.band_bps,
         reserve_usd,
         age_secs,
+        decimals: feed.decimals,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn view(decimals: u8) -> PriceView {
+        PriceView { low_e18: 0, mid_e18: 0, high_e18: 0, band_bps: 0, reserve_usd: 0, age_secs: 0, decimals }
+    }
+
+    #[test]
+    fn values_base_units() {
+        // 1,000 tokens with 6 decimals at $0.04127 = $41.27
+        assert_eq!(view(6).value_cents(1_000_000_000, 41_270_000_000_000_000), Some(4_127));
+        // 2.5 tokens with 9 decimals at $2
+        assert_eq!(view(9).value_cents(2_500_000_000, 2_000_000_000_000_000_000), Some(500));
+        assert_eq!(view(18).value_cents(u64::MAX, u128::MAX), None);
+    }
 }

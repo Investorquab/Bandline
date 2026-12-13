@@ -19,6 +19,7 @@ describe("shared vectors", () => {
         volume24hUsdCents: BigInt(v.volume_24h_usd_cents),
         lastTradeTs: BigInt(v.last_trade_ts),
         observedTs: BigInt(v.observed_ts),
+        decimals: v.decimals,
       };
       const bytes = encodeQuote(q);
       expect(Buffer.from(bytes).toString("hex")).toBe(v.hex);

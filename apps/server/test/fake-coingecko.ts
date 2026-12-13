@@ -1,13 +1,14 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-/** A local stand-in for the two CoinGecko onchain endpoints, shaped like the real answers. */
+/** A local stand-in for the CoinGecko onchain endpoints Tailfeed uses, shaped like the real answers. */
 export interface FakeToken {
   price: string;
   reserve: string;
   volume: string;
   symbol: string;
-  decimals: number;
+  /** Left out to act like a token CoinGecko has no decimals for. */
+  decimals?: number;
   poolReserve: string;
 }
 
@@ -45,6 +46,29 @@ export class FakeCoinGecko {
         }
         res.writeHead(200, { "content-type": "application/json" });
         return res.end(JSON.stringify({ data: { id: "x", type: "simple_token_price", attributes: attrs } }));
+      }
+      const multi = /^\/api\/v3\/onchain\/networks\/solana\/tokens\/multi\/([^/]+)$/.exec(url.pathname);
+      if (multi?.[1]) {
+        const mints = decodeURIComponent(multi[1]).split(",");
+        const data = mints.flatMap((m) => {
+          const t = this.tokens.get(m);
+          if (!t) return [];
+          return [
+            {
+              id: `solana_${m}`,
+              type: "token",
+              attributes: {
+                address: m,
+                name: t.symbol,
+                symbol: t.symbol,
+                decimals: t.decimals,
+                image_url: null,
+              },
+            },
+          ];
+        });
+        res.writeHead(200, { "content-type": "application/json" });
+        return res.end(JSON.stringify({ data }));
       }
       if (
         url.pathname === "/api/v3/onchain/networks/solana/trending_pools" ||

@@ -1,8 +1,8 @@
-//! The quote the publisher signs. Little-endian, 116 bytes:
+//! The quote the publisher signs. Little-endian, 117 bytes:
 //!
 //! | bytes   | field                 |
 //! |---------|-----------------------|
-//! | 0..8    | tag `TAILFD01`        |
+//! | 0..8    | tag `TAILFD02`        |
 //! | 8..40   | Tailfeed program id   |
 //! | 40..72  | token mint            |
 //! | 72..80  | price mantissa (u64)  |
@@ -11,6 +11,11 @@
 //! | 92..100 | 24 h volume, USD cents|
 //! | 100..108| last trade, unix secs (0 if CoinGecko gave none) |
 //! | 108..116| time the signer read CoinGecko, unix secs |
+//! | 116     | token decimals, as CoinGecko reports them |
+//!
+//! The decimals are signed with the price so a reader values base units
+//! without trusting whoever calls it, and without the mint account, which
+//! doesn't exist on devnet for a mainnet token.
 
 use anchor_lang::prelude::*;
 
@@ -26,6 +31,7 @@ pub struct Quote {
     pub volume_24h_usd_cents: u64,
     pub last_trade_ts: i64,
     pub observed_ts: i64,
+    pub decimals: u8,
 }
 
 fn u64_at(b: &[u8], at: usize) -> u64 {
@@ -50,6 +56,7 @@ impl Quote {
             volume_24h_usd_cents: u64_at(bytes, 92),
             last_trade_ts: i64_at(bytes, 100),
             observed_ts: i64_at(bytes, 108),
+            decimals: bytes[116],
         })
     }
 
@@ -64,6 +71,7 @@ impl Quote {
         out[92..100].copy_from_slice(&self.volume_24h_usd_cents.to_le_bytes());
         out[100..108].copy_from_slice(&self.last_trade_ts.to_le_bytes());
         out[108..116].copy_from_slice(&self.observed_ts.to_le_bytes());
+        out[116] = self.decimals;
         out
     }
 }

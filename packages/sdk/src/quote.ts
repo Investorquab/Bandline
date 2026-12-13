@@ -14,6 +14,8 @@ export interface Quote {
   lastTradeTs: bigint;
   /** Unix seconds when CoinGecko was read. */
   observedTs: bigint;
+  /** Token decimals, signed with the price. */
+  decimals: number;
 }
 
 export function encodeQuote(q: Quote): Uint8Array {
@@ -28,6 +30,8 @@ export function encodeQuote(q: Quote): Uint8Array {
   v.setBigUint64(92, q.volume24hUsdCents, true);
   v.setBigInt64(100, q.lastTradeTs, true);
   v.setBigInt64(108, q.observedTs, true);
+  if (!Number.isInteger(q.decimals) || q.decimals < 0 || q.decimals > 255) throw new Error("bad decimals");
+  out[116] = q.decimals;
   return out;
 }
 
@@ -44,5 +48,6 @@ export function decodeQuote(bytes: Uint8Array): Quote | null {
     volume24hUsdCents: v.getBigUint64(92, true),
     lastTradeTs: v.getBigInt64(100, true),
     observedTs: v.getBigInt64(108, true),
+    decimals: bytes[116] ?? 0,
   };
 }

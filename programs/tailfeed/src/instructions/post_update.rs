@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::{CONFIG_SEED, FEED_SEED, MAX_CLOCK_SKEW_SECS},
+    constants::{CONFIG_SEED, FEED_SEED, MAX_CLOCK_SKEW_SECS, MAX_DECIMALS},
     error::TailfeedError,
     math::{band_bps, move_bps, to_e18},
     message::Quote,
@@ -36,6 +36,12 @@ pub fn handle_post_update(ctx: Context<PostUpdate>) -> Result<()> {
     let feed = &mut ctx.accounts.feed;
     require_keys_eq!(q.program_id, crate::ID, TailfeedError::BadQuote);
     require_keys_eq!(q.mint, feed.mint, TailfeedError::BadQuote);
+    require!(q.decimals <= MAX_DECIMALS, TailfeedError::BadQuote);
+    // A mint's decimals never change, so a quote that says otherwise is wrong.
+    require!(
+        feed.updates == 0 || q.decimals == feed.decimals,
+        TailfeedError::DecimalsChanged
+    );
 
     let clock = Clock::get()?;
     let now = clock.unix_timestamp;
@@ -82,6 +88,7 @@ pub fn handle_post_update(ctx: Context<PostUpdate>) -> Result<()> {
     feed.volume_24h_usd_cents = q.volume_24h_usd_cents;
     feed.last_trade_ts = q.last_trade_ts;
     feed.observed_ts = q.observed_ts;
+    feed.decimals = q.decimals;
     feed.posted_ts = now;
     feed.posted_slot = clock.slot;
     feed.updates = feed.updates.saturating_add(1);

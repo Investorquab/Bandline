@@ -30,6 +30,10 @@ export interface CoinGeckoClient {
   trendingTokens(pages: number): Promise<PoolToken[]>;
   /** Base tokens of the newest Solana pools: where thin liquidity is easy to find. */
   newTokens(pages: number): Promise<PoolToken[]>;
+  /** Name, symbol and decimals for tokens named in the config. */
+  tokenInfo(
+    mints: string[],
+  ): Promise<Map<string, { symbol: string; name: string; decimals: number; imageUrl: string | null }>>;
 }
 
 export class CoinGeckoError extends Error {
@@ -75,7 +79,8 @@ export function coinGecko(
           mint,
           symbol: t?.attributes?.symbol ?? "",
           name: t?.attributes?.name ?? "",
-          decimals: Number(t?.attributes?.decimals ?? 0),
+          // NaN when CoinGecko leaves it out, so the token is skipped, never valued at 0 decimals.
+          decimals: Number(t?.attributes?.decimals ?? Number.NaN),
           imageUrl: t?.attributes?.image_url ?? null,
           poolReserveUsd: Number(pool.attributes?.reserve_in_usd ?? 0),
           poolName: pool.attributes?.name ?? "",
@@ -86,6 +91,38 @@ export function coinGecko(
   }
 
   return {
+    async tokenInfo(mints) {
+      const out = new Map<
+        string,
+        { symbol: string; name: string; decimals: number; imageUrl: string | null }
+      >();
+      for (let i = 0; i < mints.length; i += 30) {
+        const batch = mints.slice(i, i + 30);
+        const body = (await get(`/onchain/networks/solana/tokens/multi/${batch.join(",")}`)) as {
+          data?: {
+            attributes?: {
+              address?: string;
+              symbol?: string;
+              name?: string;
+              decimals?: number;
+              image_url?: string | null;
+            };
+          }[];
+        };
+        for (const t of body.data ?? []) {
+          const a = t.attributes;
+          if (!a?.address) continue;
+          out.set(a.address, {
+            symbol: a.symbol ?? "",
+            name: a.name ?? "",
+            decimals: Number(a.decimals ?? Number.NaN),
+            imageUrl: a.image_url ?? null,
+          });
+        }
+      }
+      return out;
+    },
+
     async tokenPrices(mints) {
       const out = new Map<string, TokenSnapshot>();
       for (let i = 0; i < mints.length; i += 100) {

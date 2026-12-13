@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PublicKey } from "@solana/web3.js";
+import { MAX_DECIMALS } from "@tailfeed/sdk";
 import type { PoolToken } from "./coingecko.js";
 
 export interface TrackedToken {
@@ -20,6 +21,11 @@ export const SKIP_MINTS = new Set([
   "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn", // JitoSOL
 ]);
 
+/** Decimals the program accepts. CoinGecko leaves them out for some tokens. */
+export function validDecimals(d: unknown): d is number {
+  return typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= MAX_DECIMALS;
+}
+
 export function isMint(s: string): boolean {
   try {
     return new PublicKey(s).toBase58() === s;
@@ -35,6 +41,8 @@ export function pickTokens(pools: PoolToken[], count: number, minReserveUsd: num
   for (const p of pools) {
     if (picked.length >= count) break;
     if (seen.has(p.mint) || SKIP_MINTS.has(p.mint) || !isMint(p.mint)) continue;
+    // The decimals get signed with every price, so a token without them is skipped.
+    if (!validDecimals(p.decimals)) continue;
     if (!(p.poolReserveUsd >= minReserveUsd && p.poolReserveUsd <= maxReserveUsd)) continue;
     seen.add(p.mint);
     picked.push({ mint: p.mint, symbol: p.symbol, name: p.name, decimals: p.decimals, imageUrl: p.imageUrl });
@@ -69,7 +77,9 @@ export function chooseTokens(
 export function loadTokens(dataDir: string): TrackedToken[] | null {
   try {
     const list = JSON.parse(readFileSync(join(dataDir, "tokens.json"), "utf8"));
-    return Array.isArray(list) ? (list as TrackedToken[]).filter((t) => isMint(t.mint)) : null;
+    return Array.isArray(list)
+      ? (list as TrackedToken[]).filter((t) => isMint(t.mint) && validDecimals(t.decimals))
+      : null;
   } catch {
     return null;
   }

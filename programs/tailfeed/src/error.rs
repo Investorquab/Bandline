@@ -24,4 +24,6 @@ pub enum TailfeedError {
     BadConfig,
     #[msg("Only the program's upgrade authority can initialize it")]
     NotUpgradeAuthority,
+    #[msg("The quote's token decimals differ from the feed's")]
+    DecimalsChanged,
 }

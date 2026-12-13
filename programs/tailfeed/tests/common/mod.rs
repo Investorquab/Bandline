@@ -157,6 +157,7 @@ pub fn quote(mint: Pubkey, price: u64, observed_ts: i64) -> Quote {
         volume_24h_usd_cents: 25_000_000,
         last_trade_ts: observed_ts - 5,
         observed_ts,
+        decimals: 6,
     }
 }
 

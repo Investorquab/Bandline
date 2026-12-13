@@ -135,6 +135,7 @@ impl Env {
             volume_24h_usd_cents: 0,
             last_trade_ts: observed_ts,
             observed_ts,
+            decimals: 6,
         };
         let msg = q.to_bytes();
         let sig = self.publisher.sign(&msg).to_bytes();
@@ -172,12 +173,11 @@ impl Env {
         send(&mut self.svm, &payer, &[check, post]).unwrap();
     }
 
-    fn check(&mut self, amount: u64, decimals: u8, borrow_cents: u64) -> Result<(), String> {
+    fn check(&mut self, amount: u64, borrow_cents: u64) -> Result<(), String> {
         let ix = Instruction::new_with_bytes(
             tailvault::ID,
             &tailvault::instruction::CheckBorrow {
                 collateral_amount: amount,
-                collateral_decimals: decimals,
                 borrow_usd_cents: borrow_cents,
             }
             .data(),
@@ -203,7 +203,7 @@ fn assert_refused(res: Result<(), String>, e: VaultError) {
 fn allows_a_loan_inside_the_limit() {
     let mut env = setup();
     env.post(100_000_000, T0);
-    env.check(100_000_000_000, 6, 164_336).unwrap();
+    env.check(100_000_000_000, 164_336).unwrap();
 }
 
 #[test]
@@ -211,7 +211,7 @@ fn refuses_a_loan_over_the_limit() {
     let mut env = setup();
     env.post(100_000_000, T0);
     assert_refused(
-        env.check(100_000_000_000, 6, 164_337),
+        env.check(100_000_000_000, 164_337),
         VaultError::BorrowTooLarge,
     );
 }
@@ -219,7 +219,7 @@ fn refuses_a_loan_over_the_limit() {
 #[test]
 fn refuses_before_any_price() {
     let mut env = setup();
-    assert_refused(env.check(1, 6, 1), VaultError::FeedNeverPosted);
+    assert_refused(env.check(1, 1), VaultError::FeedNeverPosted);
 }
 
 #[test]
@@ -227,7 +227,7 @@ fn refuses_a_stale_price() {
     let mut env = setup();
     env.post(100_000_000, T0);
     set_time(&mut env.svm, T0 + 121);
-    assert_refused(env.check(100_000_000_000, 6, 100), VaultError::FeedStale);
+    assert_refused(env.check(100_000_000_000, 100), VaultError::FeedStale);
 }
 
 #[test]
@@ -235,7 +235,7 @@ fn refuses_thin_liquidity() {
     let mut env = setup();
     env.post(2_400_000, T0); // $24,000 reserve, under the $25,000 floor
     assert_refused(
-        env.check(100_000_000_000, 6, 100),
+        env.check(100_000_000_000, 100),
         VaultError::ThinLiquidity,
     );
 }
@@ -246,7 +246,7 @@ fn refuses_a_wide_band() {
     // 25 + 2,000 = 2,025 bps, wider than the vault's 1,500.
     let mut env = setup_with(10_000);
     env.post(10_000_000, T0);
-    assert_refused(env.check(100_000_000_000, 6, 100), VaultError::BandTooWide);
+    assert_refused(env.check(100_000_000_000, 100), VaultError::BandTooWide);
 }
 
 #[test]
@@ -259,5 +259,16 @@ fn refuses_a_feed_owned_by_another_program() {
     copy.owner = tailvault::ID;
     env.svm.set_account(fake, copy).unwrap();
     env.feed = fake;
-    assert!(env.check(1, 6, 1).is_err());
+    assert!(env.check(1, 1).is_err());
+}
+
+/// F-2: the caller used to pass the token's decimals, so saying 0 for a
+/// 6-decimal token made the collateral look a million times bigger. The
+/// decimals now come from the signed quote; there is nothing to pass.
+#[test]
+fn values_collateral_with_the_signed_decimals() {
+    let mut env = setup();
+    env.post(100_000_000, T0);
+    assert_refused(env.check(100_000_000_000, 100_000_000), VaultError::BorrowTooLarge);
+    env.check(100_000_000_000, 164_336).unwrap();
 }

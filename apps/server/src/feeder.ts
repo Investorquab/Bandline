@@ -95,7 +95,9 @@ export class Feeder {
       const st = this.statusOf(mint);
       st.lastCheckedAt = now;
       const key = new PublicKey(mint);
-      const q = quoteFrom(snap, key, this.chain.feedProgram, observedTs, this.publisher);
+      const token = this.tracked(mint);
+      if (!token) return { kind: "no_price" };
+      const q = quoteFrom(snap, key, token.decimals, this.chain.feedProgram, observedTs, this.publisher);
       if (!q.ok) {
         st.lastError = q.reason;
         return { kind: "no_price" };

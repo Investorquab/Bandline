@@ -189,7 +189,8 @@ export function createApi(opts: ApiOptions) {
 
     if (path === "/api/quote" && req.method === "GET") {
       const mint = url.searchParams.get("mint") ?? "";
-      if (!feeder.tracked(mint)) return send(res, 404, { error: "Tailfeed doesn't track that token" });
+      const token = feeder.tracked(mint);
+      if (!token) return send(res, 404, { error: "Tailfeed doesn't track that token" });
       const wait = quotes.take(ip);
       if (wait)
         return send(
@@ -204,6 +205,7 @@ export function createApi(opts: ApiOptions) {
       const q = quoteFrom(
         snap,
         new PublicKey(mint),
+        token.decimals,
         feeder.chain.feedProgram ?? TAILFEED_PROGRAM_ID,
         feeder.clock.nowSecs(),
         feeder.publisher,
@@ -262,7 +264,7 @@ export function createApi(opts: ApiOptions) {
           { error: "Too many checks", retryAfterSecs: wait },
           { "retry-after": `${wait}` },
         );
-      const result = await feeder.chain.simulateBorrow(new PublicKey(mint), a, token.decimals, b);
+      const result = await feeder.chain.simulateBorrow(new PublicKey(mint), a, b);
       if (result.allowed) feeder.stats.borrowChecks.allowed += 1;
       else {
         feeder.stats.borrowChecks.refused += 1;
