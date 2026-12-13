@@ -72,10 +72,11 @@ pub fn setup() -> Env {
     let mut svm = LiteSVM::new();
     svm.add_program(
         tailfeed::ID,
-        include_bytes!(concat!(
+        &std::fs::read(concat!(
             env!("CARGO_TARGET_TMPDIR"),
             "/../deploy/tailfeed.so"
-        )),
+        ))
+        .expect("build the programs first: pnpm programs:build"),
     )
     .unwrap();
     set_time(&mut svm, START_TS);

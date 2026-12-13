@@ -17,10 +17,11 @@ fn fresh(deployer: &Pubkey) -> LiteSVM {
     let mut svm = LiteSVM::new();
     svm.add_program(
         tailfeed::ID,
-        include_bytes!(concat!(
+        &std::fs::read(concat!(
             env!("CARGO_TARGET_TMPDIR"),
             "/../deploy/tailfeed.so"
-        )),
+        ))
+        .expect("build the programs first: pnpm programs:build"),
     )
     .unwrap();
     set_upgrade_authority(&mut svm, deployer);

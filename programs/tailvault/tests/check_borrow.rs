@@ -49,18 +49,20 @@ fn setup_with(band_ref_trade_usd: u32) -> Env {
     let mut svm = LiteSVM::new();
     svm.add_program(
         tailfeed::ID,
-        include_bytes!(concat!(
+        &std::fs::read(concat!(
             env!("CARGO_TARGET_TMPDIR"),
             "/../deploy/tailfeed.so"
-        )),
+        ))
+        .expect("build the programs first: pnpm programs:build"),
     )
     .unwrap();
     svm.add_program(
         tailvault::ID,
-        include_bytes!(concat!(
+        &std::fs::read(concat!(
             env!("CARGO_TARGET_TMPDIR"),
             "/../deploy/tailvault.so"
-        )),
+        ))
+        .expect("build the programs first: pnpm programs:build"),
     )
     .unwrap();
     set_time(&mut svm, T0);
