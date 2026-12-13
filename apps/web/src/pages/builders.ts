@@ -50,6 +50,7 @@ pub struct Borrow<'info> {
         bump = feed.bump,
         seeds::program = tailfeed::ID,
         constraint = feed.mint == collateral_mint.key(),
+        constraint = feed.decimals == collateral_mint.decimals,
     )]
     pub feed: Account<'info, Feed>,
 }
