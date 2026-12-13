@@ -12,7 +12,7 @@ import {
 } from "@tailfeed/sdk";
 import type { Feeder } from "./feeder.js";
 import { quoteFrom } from "./quoter.js";
-import { RateLimit } from "./ratelimit.js";
+import { RateLimit, SingleFlight } from "./ratelimit.js";
 
 export interface ApiOptions {
   feeder: Feeder;
@@ -116,10 +116,25 @@ export function createApi(opts: ApiOptions) {
   const pulls = new RateLimit(opts.pullsPerIpPerMin, opts.pullsPerMin);
   const pullPosts = new RateLimit(Number.POSITIVE_INFINITY, opts.pullsPerHour ?? 300, undefined, 3_600_000);
   const quotes = new RateLimit(opts.pullsPerIpPerMin * 2, opts.pullsPerMin * 2);
-  const borrows = new RateLimit(30, 600);
+  // Each borrow check is one RPC simulation; keep the total well under a public RPC's limits.
+  const borrows = new RateLimit(30, 120);
   const webRoot = opts.webDist ? resolve(opts.webDist) : "";
 
+  // The feed list reads every feed account. Requests in the same couple of
+  // seconds share one read, so a flood of page loads is one RPC call.
+  const feedsFlight = new SingleFlight<Awaited<ReturnType<typeof readFeedList>>>();
+  let feedsCache: { at: number; body: Awaited<ReturnType<typeof readFeedList>> } | null = null;
   async function feeds() {
+    const now = Date.now();
+    if (feedsCache && now - feedsCache.at < 2_000) return feedsCache.body;
+    return feedsFlight.run("all", async () => {
+      const body = await readFeedList();
+      feedsCache = { at: Date.now(), body };
+      return body;
+    });
+  }
+
+  async function readFeedList() {
     const mints = feeder.tokens.map((t) => new PublicKey(t.mint));
     const onchain = await feeder.chain.readFeeds(mints);
     const now = feeder.clock.nowSecs();
@@ -245,7 +260,10 @@ export function createApi(opts: ApiOptions) {
           { "retry-after": `${wait}` },
         );
       const outcome = await feeder.pull(mint);
-      if (outcome.kind === "posted") pullPosts.take("all");
+      if (outcome.kind === "posted") {
+        pullPosts.take("all");
+        feedsCache = null;
+      }
       const after = (await feeder.chain.readFeeds([new PublicKey(mint)])).get(mint) ?? null;
       return send(res, outcome.kind === "posted" ? 200 : 409, { outcome, feed: feedView(after) });
     }

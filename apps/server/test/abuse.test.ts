@@ -1,5 +1,5 @@
 import type { AddressInfo } from "node:net";
-import { Keypair, PublicKey } from "@solana/web3.js";
+import { Keypair, type PublicKey } from "@solana/web3.js";
 import { type Config, TAILFEED_PROGRAM_ID, TAILVAULT_PROGRAM_ID } from "@tailfeed/sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type ApiOptions, createApi } from "../src/api.js";
@@ -170,6 +170,12 @@ describe("abuse of the public API", () => {
     expect(cgCounts.priceCalls).toBe(1);
   });
 
+  it("serves a burst of feed list requests from one chain read", async () => {
+    await open();
+    const res = await Promise.all(Array.from({ length: 50 }, () => fetch(`${base}/api/feeds`)));
+    expect(res.every((r) => r.status === 200)).toBe(true);
+    expect(chainCounts.feedReads).toBe(1);
+  });
   it("stops reading CoinGecko for visitors at the hourly budget", async () => {
     const c = stubChain();
     const g = stubCoinGecko();
