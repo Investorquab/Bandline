@@ -8,7 +8,8 @@
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "init-config": "tsx scripts/init.ts"
+    "init-config": "tsx scripts/init.ts",
+    "local-demo": "tsx scripts/local-demo.ts"
   },
   "dependencies": {
     "@solana/web3.js": "^1.98.4",
