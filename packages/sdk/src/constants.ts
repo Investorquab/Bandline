@@ -11,8 +11,10 @@ export const CONFIG_SEED = new TextEncoder().encode("config");
 export const FEED_SEED = new TextEncoder().encode("feed");
 
 /** Must match `QUOTE_TAG` in the program. */
-export const QUOTE_TAG = new TextEncoder().encode("TAILFD02");
-export const QUOTE_LEN = 117;
+export const QUOTE_TAG = new TextEncoder().encode("TAILFD03");
+export const QUOTE_LEN = 118;
+/** Time constant of the feed's moving average, as in `constants.rs`. */
+export const EMA_TIME_CONSTANT_SECS = 1_800;
 /** Most decimals a token may have; the program refuses more. */
 export const MAX_DECIMALS = 18;
 export const BPS = 10_000;

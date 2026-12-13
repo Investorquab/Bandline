@@ -14,6 +14,10 @@ export interface Feed {
   postedSlot: bigint;
   updates: bigint;
   decimals: number;
+  /** Signed risk flags from the last post (see `risk.ts`). */
+  riskFlags: number;
+  /** 30-minute moving average of the price, at 18 decimals. */
+  emaE18: bigint;
   bump: number;
 }
 
@@ -31,7 +35,7 @@ export interface Config extends GuardSettings {
   bump: number;
 }
 
-export const FEED_SIZE = 8 + 32 + 8 + 4 + 4 + 7 * 8 + 1 + 1;
+export const FEED_SIZE = 8 + 32 + 8 + 4 + 4 + 7 * 8 + 1 + 1 + 16 + 1;
 export const CONFIG_SIZE = 8 + 32 + 32 + 4 * 5 + 1;
 
 function checkDisc(data: Uint8Array, disc: readonly number[], name: string) {
@@ -75,7 +79,9 @@ export function decodeFeed(data: Uint8Array): Feed {
     postedSlot: u64(),
     updates: u64(),
     decimals: data[o] ?? 0,
-    bump: data[o + 1] ?? 0,
+    riskFlags: data[o + 1] ?? 0,
+    emaE18: v.getBigUint64(o + 2, true) | (v.getBigUint64(o + 10, true) << 64n),
+    bump: data[o + 18] ?? 0,
   };
 }
 

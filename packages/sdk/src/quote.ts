@@ -16,6 +16,8 @@ export interface Quote {
   observedTs: bigint;
   /** Token decimals, signed with the price. */
   decimals: number;
+  /** What CoinGecko reports about the token's authorities and sellability (see `risk.ts`). */
+  riskFlags: number;
 }
 
 export function encodeQuote(q: Quote): Uint8Array {
@@ -32,6 +34,9 @@ export function encodeQuote(q: Quote): Uint8Array {
   v.setBigInt64(108, q.observedTs, true);
   if (!Number.isInteger(q.decimals) || q.decimals < 0 || q.decimals > 255) throw new Error("bad decimals");
   out[116] = q.decimals;
+  if (!Number.isInteger(q.riskFlags) || q.riskFlags < 0 || q.riskFlags > 255)
+    throw new Error("bad risk flags");
+  out[117] = q.riskFlags;
   return out;
 }
 
@@ -49,5 +54,6 @@ export function decodeQuote(bytes: Uint8Array): Quote | null {
     lastTradeTs: v.getBigInt64(100, true),
     observedTs: v.getBigInt64(108, true),
     decimals: bytes[116] ?? 0,
+    riskFlags: bytes[117] ?? 0,
   };
 }

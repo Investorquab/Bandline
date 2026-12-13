@@ -12,6 +12,8 @@ export function quoteFrom(
   programId: PublicKey,
   observedTs: number,
   publisher: Keypair,
+  /** Signed risk flags from CoinGecko's token info (see the SDK's `RISK`). */
+  riskFlags: number,
 ): QuoteResult {
   const px = priceFromDecimal(snap.price);
   if (!px) return { ok: false, reason: "CoinGecko gave no usable price" };
@@ -25,6 +27,7 @@ export function quoteFrom(
     lastTradeTs: BigInt(snap.lastTradeTs ?? 0),
     observedTs: BigInt(observedTs),
     decimals,
+    riskFlags,
   };
   return { ok: true, signed: signQuote(quote, publisher.secretKey) };
 }

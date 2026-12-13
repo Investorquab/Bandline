@@ -44,6 +44,8 @@ export const VAULT_ERRORS = [
   "BadPrice",
   "BorrowTooLarge",
   "MathOverflow",
+  "PriceMovingFast",
+  "TokenRisk",
 ] as const;
 
 /** Finds an Anchor custom error code (6000 + n) in an error or its logs. */

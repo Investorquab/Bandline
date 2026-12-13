@@ -1,7 +1,17 @@
 import { readFileSync } from "node:fs";
 import { PublicKey } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
-import { bandBps, CONFIG_SIZE, decodeQuote, encodeQuote, FEED_SIZE, toE18 } from "../src/index.js";
+import {
+  bandBps,
+  CONFIG_SIZE,
+  decodeQuote,
+  emaStep,
+  encodeQuote,
+  exitValueCents,
+  FEED_SIZE,
+  toE18,
+  validRiskFlags,
+} from "../src/index.js";
 
 // The same file is checked by programs/tailfeed/tests/vectors.rs, so the
 // SDK and the program can't drift apart.
@@ -20,6 +30,7 @@ describe("shared vectors", () => {
         lastTradeTs: BigInt(v.last_trade_ts),
         observedTs: BigInt(v.observed_ts),
         decimals: v.decimals,
+        riskFlags: v.risk_flags,
       };
       const bytes = encodeQuote(q);
       expect(Buffer.from(bytes).toString("hex")).toBe(v.hex);
@@ -35,6 +46,25 @@ describe("shared vectors", () => {
 
   it("scales prices like the program", () => {
     for (const v of vectors.to_e18) expect(toE18(BigInt(v.price), v.expo)).toBe(BigInt(v.e18));
+  });
+
+  it("keeps the moving average like the program", () => {
+    for (const v of vectors.ema_step) {
+      expect(emaStep(BigInt(v.prev_e18), BigInt(v.new_e18), v.dt_secs, v.tau_secs)).toBe(BigInt(v.ema_e18));
+    }
+  });
+
+  it("values an exit like the program", () => {
+    for (const v of vectors.exit_value) {
+      expect(exitValueCents(BigInt(v.value_cents), BigInt(v.reserve_usd_cents))).toBe(BigInt(v.exit_cents));
+    }
+  });
+
+  it("accepts the same risk flags as the program", () => {
+    for (const v of vectors.quotes) expect(validRiskFlags(v.risk_flags)).toBe(true);
+    expect(validRiskFlags(1 << 3)).toBe(false);
+    expect(validRiskFlags(0b0000100 | 0b1000000)).toBe(false);
+    expect(validRiskFlags(256)).toBe(false);
   });
 
   it("sizes accounts like the program", () => {

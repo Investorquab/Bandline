@@ -4,6 +4,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { PublicKey } from "@solana/web3.js";
 import {
   check,
+  describeRisk,
   type Feed,
   feedPda,
   postInstructions,
@@ -111,6 +112,10 @@ function feedView(feed: Feed | null) {
     postedTs: feed.postedTs,
     postedSlot: feed.postedSlot,
     updates: feed.updates,
+    decimals: feed.decimals,
+    riskFlags: feed.riskFlags,
+    risk: describeRisk(feed.riskFlags),
+    emaE18: feed.emaE18,
   };
 }
 
@@ -235,6 +240,7 @@ export function createApi(opts: ApiOptions) {
         feeder.chain.feedProgram ?? TAILFEED_PROGRAM_ID,
         fresh.snap.readAt,
         feeder.publisher,
+        await feeder.riskFor(mint),
       );
       if (!q.ok) return send(res, 502, { error: q.reason });
       const ixs = postInstructions(q.signed, feeder.chain.feedProgram).map((ix) => ({

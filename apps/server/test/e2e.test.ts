@@ -19,7 +19,7 @@ import {
   Transaction,
   TransactionInstruction,
 } from "@solana/web3.js";
-import { initializeIx, setConfigIx, TAILFEED_PROGRAM_ID, TAILVAULT_PROGRAM_ID } from "@tailfeed/sdk";
+import { initializeIx, RISK, setConfigIx, TAILFEED_PROGRAM_ID, TAILVAULT_PROGRAM_ID } from "@tailfeed/sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApi } from "../src/api.js";
 import { Chain } from "../src/chain.js";
@@ -113,6 +113,9 @@ describe.skipIf(!hasValidator())("end to end on a local validator", () => {
       symbol: "LQD",
       decimals: 6,
       poolReserve: "800000",
+      mintAuthority: "no",
+      freezeAuthority: "no",
+      isHoneypot: false,
     });
     fake.tokens.set(thin, {
       price: "0.000002214500001",
@@ -186,7 +189,13 @@ describe.skipIf(!hasValidator())("end to end on a local validator", () => {
     expect(f?.reserveUsdCents).toBe(100_000_012n);
     expect(f?.bandBps).toBe(44);
     expect(f?.updates).toBe(1n);
+    expect(f?.riskFlags).toBe(0);
+    expect(f?.emaE18).toBe(41_270_000_000_000_000n);
     expect(feeds.get(thin)?.price).toBe(2214500001n);
+    // CoinGecko says nothing about THN's authorities: signed as unknown, not as safe.
+    expect(feeds.get(thin)?.riskFlags).toBe(
+      RISK.MINT_AUTHORITY_UNKNOWN | RISK.FREEZE_AUTHORITY_UNKNOWN | RISK.HONEYPOT_UNKNOWN,
+    );
   }, 60_000);
 
   it("skips a post when nothing moved", async () => {
@@ -196,10 +205,11 @@ describe.skipIf(!hasValidator())("end to end on a local validator", () => {
   }, 30_000);
 
   it("runs the vault's check: allowed, too large, thin", async () => {
-    // 100,000 LQD at the low edge of a 44 bps band: 4,127 * 0.9956 = 4,108.84; 40% = 1,643.53
-    const ok = await feeder.chain.simulateBorrow(new PublicKey(liquid), 100_000_000_000n, 164_353n);
+    // 100,000 LQD at the low edge of a 44 bps band: 4,127 * 0.9956 = 4,108.84. Sold into a
+    // pool with $500,000.06 a side that returns 4,075.35, and 40% of it is 1,630.14.
+    const ok = await feeder.chain.simulateBorrow(new PublicKey(liquid), 100_000_000_000n, 163_014n);
     expect(ok.allowed).toBe(true);
-    const big = await feeder.chain.simulateBorrow(new PublicKey(liquid), 100_000_000_000n, 164_354n);
+    const big = await feeder.chain.simulateBorrow(new PublicKey(liquid), 100_000_000_000n, 163_015n);
     expect(big).toMatchObject({ allowed: false, reason: "BorrowTooLarge" });
     const th = await feeder.chain.simulateBorrow(new PublicKey(thin), 1_000_000_000n, 1n);
     expect(th).toMatchObject({ allowed: false, reason: "ThinLiquidity" });

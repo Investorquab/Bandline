@@ -1,7 +1,11 @@
+import { RISK } from "@tailfeed/sdk";
+
 /**
- * The two CoinGecko onchain endpoints Tailfeed uses:
+ * The CoinGecko onchain endpoints Tailfeed uses:
  * - simple token price, for the numbers that get signed;
- * - trending pools on Solana, to pick long-tail tokens worth showing.
+ * - token info, for the mint and freeze authority and honeypot checks that
+ *   get signed with the price as risk flags;
+ * - trending and new pools on Solana, to pick long-tail tokens worth showing.
  * Values arrive as decimal strings and stay strings until the SDK turns
  * them into integers.
  */
@@ -13,6 +17,15 @@ export interface TokenSnapshot {
   volume24hUsd: string | null;
   marketCapUsd: string | null;
   lastTradeTs: number | null;
+}
+
+/** What CoinGecko's token info says about a token's authorities and sellability. */
+export interface TokenRiskInfo {
+  /** "no" when there is none; null when CoinGecko doesn't say. */
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  /** true, false, or null when CoinGecko doesn't know. */
+  isHoneypot: boolean | null;
 }
 
 export interface PoolToken {
@@ -30,6 +43,8 @@ export interface CoinGeckoClient {
   trendingTokens(pages: number): Promise<PoolToken[]>;
   /** Base tokens of the newest Solana pools: where thin liquidity is easy to find. */
   newTokens(pages: number): Promise<PoolToken[]>;
+  /** Mint and freeze authority and honeypot checks for one token. */
+  tokenRisk(mint: string): Promise<TokenRiskInfo>;
   /** Name, symbol and decimals for tokens named in the config. */
   tokenInfo(
     mints: string[],
@@ -91,6 +106,32 @@ export function coinGecko(
   }
 
   return {
+    async tokenRisk(mint) {
+      const body = (await get(`/onchain/networks/solana/tokens/${mint}/info`)) as {
+        data?: {
+          attributes?: {
+            mint_authority?: string | null;
+            freeze_authority?: string | null;
+            is_honeypot?: boolean | string | null;
+          };
+        };
+      };
+      const a = body.data?.attributes ?? {};
+      const text = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+      const hp = a.is_honeypot;
+      const isHoneypot =
+        hp === true || (typeof hp === "string" && hp.toLowerCase() === "yes")
+          ? true
+          : hp === false || (typeof hp === "string" && hp.toLowerCase() === "no")
+            ? false
+            : null;
+      return {
+        mintAuthority: text(a.mint_authority),
+        freezeAuthority: text(a.freeze_authority),
+        isHoneypot,
+      };
+    },
+
     async tokenInfo(mints) {
       const out = new Map<
         string,
@@ -181,4 +222,20 @@ interface PoolsBody {
       image_url?: string | null;
     };
   }[];
+}
+
+/**
+ * Turns token info into the signed risk flags. An authority counts as live
+ * unless CoinGecko says "no"; a missing answer is recorded as unknown, never
+ * as safe.
+ */
+export function riskFlagsFrom(info: TokenRiskInfo | null): number {
+  if (!info) return RISK.MINT_AUTHORITY_UNKNOWN | RISK.FREEZE_AUTHORITY_UNKNOWN | RISK.HONEYPOT_UNKNOWN;
+  const authority = (v: string | null, live: number, unknown: number) =>
+    v === null ? unknown : v.toLowerCase() === "no" ? 0 : live;
+  return (
+    authority(info.mintAuthority, RISK.MINT_AUTHORITY, RISK.MINT_AUTHORITY_UNKNOWN) |
+    authority(info.freezeAuthority, RISK.FREEZE_AUTHORITY, RISK.FREEZE_AUTHORITY_UNKNOWN) |
+    (info.isHoneypot === null ? RISK.HONEYPOT_UNKNOWN : info.isHoneypot ? RISK.HONEYPOT : 0)
+  );
 }

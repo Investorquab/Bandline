@@ -10,6 +10,12 @@ export interface FakeToken {
   /** Left out to act like a token CoinGecko has no decimals for. */
   decimals?: number;
   poolReserve: string;
+  /** Token info answers; left out, CoinGecko says nothing about them. */
+  mintAuthority?: string | null;
+  freezeAuthority?: string | null;
+  isHoneypot?: boolean | string | null;
+  /** Makes the token info endpoint fail for this token. */
+  infoFails?: boolean;
 }
 
 export class FakeCoinGecko {
@@ -46,6 +52,29 @@ export class FakeCoinGecko {
         }
         res.writeHead(200, { "content-type": "application/json" });
         return res.end(JSON.stringify({ data: { id: "x", type: "simple_token_price", attributes: attrs } }));
+      }
+      const info = /^\/api\/v3\/onchain\/networks\/solana\/tokens\/([^/]+)\/info$/.exec(url.pathname);
+      if (info?.[1]) {
+        const t = this.tokens.get(decodeURIComponent(info[1]));
+        if (!t || t.infoFails) {
+          res.writeHead(t ? 500 : 404, { "content-type": "application/json" });
+          return res.end(JSON.stringify({ error: "not available" }));
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        return res.end(
+          JSON.stringify({
+            data: {
+              id: `solana_${info[1]}`,
+              type: "token",
+              attributes: {
+                address: info[1],
+                mint_authority: t.mintAuthority ?? null,
+                freeze_authority: t.freezeAuthority ?? null,
+                is_honeypot: t.isHoneypot ?? "unknown",
+              },
+            },
+          }),
+        );
       }
       const multi = /^\/api\/v3\/onchain\/networks\/solana\/tokens\/multi\/([^/]+)$/.exec(url.pathname);
       if (multi?.[1]) {

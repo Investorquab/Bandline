@@ -1,8 +1,8 @@
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { TAILFEED_PROGRAM_ID, verifySignedQuote } from "@tailfeed/sdk";
+import { RISK, TAILFEED_PROGRAM_ID, verifySignedQuote } from "@tailfeed/sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { customCode, errorName, FEED_ERRORS, VAULT_ERRORS } from "../src/chain.js";
-import { CoinGeckoError, coinGecko } from "../src/coingecko.js";
+import { CoinGeckoError, coinGecko, riskFlagsFrom } from "../src/coingecko.js";
 import { quoteFrom } from "../src/quoter.js";
 import { KeyedLock, RateLimit } from "../src/ratelimit.js";
 import { chooseTokens, pickTokens } from "../src/tokens.js";
@@ -48,6 +48,32 @@ describe("CoinGecko client", () => {
     const info = await cg.tokenInfo([a, Keypair.generate().publicKey.toBase58()]);
     expect(info.size).toBe(1);
     expect(info.get(a)).toEqual({ symbol: "AAA", name: "AAA", decimals: 5, imageUrl: null });
+  });
+
+  it("reads the authority and honeypot checks", async () => {
+    const c = Keypair.generate().publicKey.toBase58();
+    fake.tokens.set(c, {
+      price: "1",
+      reserve: "1",
+      volume: "1",
+      symbol: "CCC",
+      poolReserve: "1",
+      mintAuthority: "no",
+      freezeAuthority: "yes",
+      isHoneypot: false,
+    });
+    try {
+      const cg = coinGecko(fake.base, "x-cg-pro-api-key", "test-key");
+      const info = await cg.tokenRisk(c);
+      expect(info).toEqual({ mintAuthority: "no", freezeAuthority: "yes", isHoneypot: false });
+      expect(riskFlagsFrom(info)).toBe(RISK.FREEZE_AUTHORITY);
+      // Token a sets nothing: every check comes back unknown, never as safe.
+      expect(riskFlagsFrom(await cg.tokenRisk(a))).toBe(
+        RISK.MINT_AUTHORITY_UNKNOWN | RISK.FREEZE_AUTHORITY_UNKNOWN | RISK.HONEYPOT_UNKNOWN,
+      );
+    } finally {
+      fake.tokens.delete(c);
+    }
   });
 
   it("marks missing decimals as unknown, never as zero", async () => {
@@ -114,6 +140,21 @@ describe("picking tokens", () => {
   });
 });
 
+describe("risk flags", () => {
+  it("counts an authority as live unless CoinGecko says no", () => {
+    const f = (m: string | null, fr: string | null, h: boolean | null) =>
+      riskFlagsFrom({ mintAuthority: m, freezeAuthority: fr, isHoneypot: h });
+    expect(f("no", "No", false)).toBe(0);
+    expect(f("yes", "no", false)).toBe(RISK.MINT_AUTHORITY);
+    expect(f("9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin", "no", false)).toBe(RISK.MINT_AUTHORITY);
+    expect(f("no", "no", true)).toBe(RISK.HONEYPOT);
+    expect(f(null, "no", null)).toBe(RISK.MINT_AUTHORITY_UNKNOWN | RISK.HONEYPOT_UNKNOWN);
+    expect(riskFlagsFrom(null)).toBe(
+      RISK.MINT_AUTHORITY_UNKNOWN | RISK.FREEZE_AUTHORITY_UNKNOWN | RISK.HONEYPOT_UNKNOWN,
+    );
+  });
+});
+
 describe("quoting", () => {
   it("signs what CoinGecko said, in integers", () => {
     const pub = Keypair.generate();
@@ -132,6 +173,7 @@ describe("quoting", () => {
       TAILFEED_PROGRAM_ID,
       1_800_000_005,
       pub,
+      RISK.FREEZE_AUTHORITY | RISK.HONEYPOT_UNKNOWN,
     );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -140,6 +182,7 @@ describe("quoting", () => {
     expect(r.signed.quote.reserveUsdCents).toBe(230_617_713n);
     expect(r.signed.quote.volume24hUsdCents).toBe(0n);
     expect(r.signed.quote.observedTs).toBe(1_800_000_005n);
+    expect(r.signed.quote.riskFlags).toBe(RISK.FREEZE_AUTHORITY | RISK.HONEYPOT_UNKNOWN);
     expect(verifySignedQuote(r.signed)).toBe(true);
     expect(new PublicKey(r.signed.publisher).equals(pub.publicKey)).toBe(true);
   });
@@ -159,6 +202,7 @@ describe("quoting", () => {
       TAILFEED_PROGRAM_ID,
       1,
       Keypair.generate(),
+      0,
     );
     expect(r.ok).toBe(false);
   });
@@ -172,6 +216,8 @@ describe("errors from the chain", () => {
     expect(customCode("nothing")).toBeNull();
     expect(errorName(6007, FEED_ERRORS)).toBe("PriceJumped");
     expect(errorName(6005, VAULT_ERRORS)).toBe("BorrowTooLarge");
+    expect(errorName(6007, VAULT_ERRORS)).toBe("PriceMovingFast");
+    expect(errorName(6008, VAULT_ERRORS)).toBe("TokenRisk");
     expect(errorName(42, FEED_ERRORS)).toBeNull();
   });
 });

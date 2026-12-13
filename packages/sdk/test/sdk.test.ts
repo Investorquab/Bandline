@@ -8,18 +8,22 @@ import {
   decodeConfig,
   decodeFeed,
   ED25519_PROGRAM_ID,
+  EMA_TIME_CONSTANT_SECS,
   ed25519Data,
+  emaStep,
   FEED_SIZE,
   formatE18,
   moveBps,
   postInstructions,
   priceFromDecimal,
   type Quote,
+  RISK,
   signQuote,
   TAILFEED_PROGRAM_ID,
   toE18,
   usdToCents,
   VAULT_POLICY,
+  vaultLimit,
   verifySignedQuote,
 } from "../src/index.js";
 
@@ -84,6 +88,7 @@ function sampleQuote(): Quote {
     lastTradeTs: 1_800_000_000n,
     observedTs: 1_800_000_003n,
     decimals: 5,
+    riskFlags: 0,
   };
 }
 
@@ -129,6 +134,8 @@ function feedBytes(over: Partial<Record<string, bigint | number>> = {}): Uint8Ar
     reserve: 100_000_000n,
     observed: 1_800_000_000n,
     updates: 1n,
+    risk: 0,
+    ema: 0n,
     ...over,
   };
   const b = new Uint8Array(FEED_SIZE);
@@ -142,8 +149,11 @@ function feedBytes(over: Partial<Record<string, bigint | number>> = {}): Uint8Ar
   v.setBigInt64(80, BigInt(f.observed), true);
   v.setBigUint64(104, BigInt(f.updates), true);
   b[112] = 6;
-  b[113] = 254;
-  expect(b.length).toBe(114);
+  b[113] = Number(f.risk);
+  v.setBigUint64(114, BigInt(f.ema) & ((1n << 64n) - 1n), true);
+  v.setBigUint64(122, BigInt(f.ema) >> 64n, true);
+  b[130] = 254;
+  expect(b.length).toBe(131);
   return b;
 }
 
@@ -157,6 +167,9 @@ describe("feed and reader", () => {
     expect(f.updates).toBe(1n);
     expect(f.decimals).toBe(6);
     expect(f.bump).toBe(254);
+    const g = decodeFeed(feedBytes({ risk: 0b0100001, ema: (1n << 100n) + 7n }));
+    expect(g.riskFlags).toBe(0b0100001);
+    expect(g.emaE18).toBe((1n << 100n) + 7n);
   });
 
   it("refuses an account that is not a feed", () => {
@@ -175,7 +188,13 @@ describe("feed and reader", () => {
       // Same numbers as programs/tailvault/tests/check_borrow.rs.
       const value = collateralValueCents(100_000_000_000n, 6, ok.view.lowE18);
       expect(value).toBe(410_842n);
-      expect((value * 4_000n) / 10_000n).toBe(164_336n);
+      expect(vaultLimit(ok.view, 100_000_000_000n)).toEqual({
+        priceE18: 41_084_285_000_000_000n,
+        quotedCents: 410_842n,
+        exitCents: 407_493n,
+        maxBorrowCents: 162_997n,
+      });
+      expect(vaultLimit(ok.view, 10_000_000_000_000n).maxBorrowCents).toBe(9_021_157n);
     }
     expect(check(decodeFeed(feedBytes({ updates: 0n })), now, VAULT_POLICY)).toEqual({
       ok: false,
@@ -192,6 +211,30 @@ describe("feed and reader", () => {
     expect(check(decodeFeed(feedBytes({ band: 2_025 })), now, VAULT_POLICY)).toEqual({
       ok: false,
       refusal: { kind: "band_too_wide", bandBps: 2_025 },
+    });
+    expect(check(decodeFeed(feedBytes({ risk: RISK.FREEZE_AUTHORITY })), now, VAULT_POLICY)).toEqual({
+      ok: false,
+      refusal: { kind: "token_risk", flags: RISK.FREEZE_AUTHORITY },
+    });
+    const unknown = check(decodeFeed(feedBytes({ risk: RISK.HONEYPOT_UNKNOWN })), now, VAULT_POLICY);
+    expect(unknown.ok).toBe(true);
+  });
+
+  it("lends against the average after a jump, like the vault", () => {
+    const now = 1_800_000_000;
+    // Same numbers as lends_against_the_average_after_a_jump in check_borrow.rs.
+    const ema = emaStep(41_270_000_000_000_000n, 47_460_500_000_000_000n, 301, EMA_TIME_CONSTANT_SECS);
+    const f = decodeFeed(feedBytes({ price: 4_746_050n, ema }));
+    const r = check(f, now, VAULT_POLICY);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.view.emaGapBps).toBe(1_258);
+      expect(vaultLimit(r.view, 100_000_000_000n).maxBorrowCents).toBe(166_470n);
+    }
+    const far = emaStep(41_270_000_000_000_000n, 53_238_300_000_000_000n, 301, EMA_TIME_CONSTANT_SECS);
+    expect(check(decodeFeed(feedBytes({ price: 5_323_830n, ema: far })), now, VAULT_POLICY)).toEqual({
+      ok: false,
+      refusal: { kind: "moving_fast", gapBps: 2_385 },
     });
   });
 });

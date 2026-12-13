@@ -2,7 +2,7 @@ import { PublicKey } from "@solana/web3.js";
 import { bandBps, type Feed, type Config as FeedConfig, moveBps, toE18 } from "@tailfeed/sdk";
 import type { Chain } from "./chain.js";
 import { PostError } from "./chain.js";
-import type { CoinGeckoClient, TokenSnapshot } from "./coingecko.js";
+import { type CoinGeckoClient, riskFlagsFrom, type TokenSnapshot } from "./coingecko.js";
 import { History, type PostRecord } from "./history.js";
 import { quoteFrom } from "./quoter.js";
 import { KeyedLock, RateLimit, SingleFlight } from "./ratelimit.js";
@@ -46,6 +46,13 @@ export class Feeder {
   priceCacheSecs = 5;
   /** When on-demand reads run out, a read this recent is still served. */
   staleServeSecs = 30;
+  /** Authorities rarely change, so each token's risk flags are read this often. */
+  riskCacheSecs = 6 * 3600;
+  /** After a failed risk read, wait this long before trying that token again. */
+  riskRetrySecs = 600;
+  /** Each token's latest risk flags and when they were read. */
+  readonly risk = new Map<string, { flags: number; readAt: number; ok: boolean }>();
+  private readonly riskFlight = new SingleFlight<number>();
 
   constructor(
     readonly chain: Chain,
@@ -102,6 +109,34 @@ export class Feeder {
   }
 
   /**
+   * The risk flags to sign with a token's next quote, from CoinGecko's
+   * token info. Read at most every `riskCacheSecs`; when the read fails the
+   * flags say "unknown", which a lender may treat as it likes, and posting
+   * goes on.
+   */
+  riskFor(mint: string): Promise<number> {
+    const now = this.clock.nowSecs();
+    const cached = this.risk.get(mint);
+    if (cached && now - cached.readAt < (cached.ok ? this.riskCacheSecs : this.riskRetrySecs)) {
+      return Promise.resolve(cached.flags);
+    }
+    return this.riskFlight.run(mint, async () => {
+      this.stats.coinGeckoCalls += 1;
+      try {
+        const flags = riskFlagsFrom(await this.cg.tokenRisk(mint));
+        this.risk.set(mint, { flags, readAt: this.clock.nowSecs(), ok: true });
+        return flags;
+      } catch {
+        this.stats.coinGeckoErrors += 1;
+        // Keep flags we already have; with none, say every check is unknown.
+        const flags = cached?.flags ?? riskFlagsFrom(null);
+        this.risk.set(mint, { flags, readAt: this.clock.nowSecs(), ok: false });
+        return flags;
+      }
+    });
+  }
+
+  /**
    * The latest CoinGecko read for one token, for a pull or a quote. Reads
    * a few seconds old are shared, callers at the same moment share one
    * read, and on-demand reads have an hourly budget so a flood of
@@ -142,7 +177,16 @@ export class Feeder {
       const key = new PublicKey(mint);
       const token = this.tracked(mint);
       if (!token) return { kind: "no_price" };
-      const q = quoteFrom(snap, key, token.decimals, this.chain.feedProgram, observedTs, this.publisher);
+      const riskFlags = await this.riskFor(mint);
+      const q = quoteFrom(
+        snap,
+        key,
+        token.decimals,
+        this.chain.feedProgram,
+        observedTs,
+        this.publisher,
+        riskFlags,
+      );
       if (!q.ok) {
         st.lastError = q.reason;
         return { kind: "no_price" };

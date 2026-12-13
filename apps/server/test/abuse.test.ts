@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { Keypair, type PublicKey } from "@solana/web3.js";
-import { type Config, TAILFEED_PROGRAM_ID, TAILVAULT_PROGRAM_ID } from "@tailfeed/sdk";
+import { type Config, RISK, TAILFEED_PROGRAM_ID, TAILVAULT_PROGRAM_ID } from "@tailfeed/sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type ApiOptions, createApi } from "../src/api.js";
 import type { Chain } from "../src/chain.js";
@@ -51,8 +51,13 @@ function stubChain() {
 }
 
 function stubCoinGecko() {
-  const counts = { priceCalls: 0 };
+  const counts = { priceCalls: 0, riskCalls: 0 };
   const cg = {
+    async tokenRisk() {
+      counts.riskCalls += 1;
+      await new Promise((r) => setTimeout(r, 20));
+      return { mintAuthority: "no", freezeAuthority: "no", isHoneypot: false };
+    },
     async tokenPrices(mints: string[]) {
       counts.priceCalls += 1;
       await new Promise((r) => setTimeout(r, 20));
@@ -86,7 +91,7 @@ describe("abuse of the public API", () => {
   let server: ReturnType<typeof createApi>;
   let base = "";
   let chainCounts: { posts: number; feedReads: number };
-  let cgCounts: { priceCalls: number };
+  let cgCounts: { priceCalls: number; riskCalls: number };
   let tokens: TrackedToken[];
   const clock = { t: 1_800_000_000, nowSecs: () => clock.t };
 
@@ -145,6 +150,8 @@ describe("abuse of the public API", () => {
     clock.t += 15;
     expect((await pull(mint, "10.0.0.3")).status).toBe(200);
     expect(chainCounts.posts).toBe(2);
+    // The authority checks are read once and reused for hours.
+    expect(cgCounts.riskCalls).toBe(1);
   });
 
   it("stops pulls at the hourly cap", async () => {
@@ -183,6 +190,7 @@ describe("abuse of the public API", () => {
     );
     expect(res.filter((r) => r.status === 200).length).toBeGreaterThan(0);
     expect(cgCounts.priceCalls).toBe(1);
+    expect(cgCounts.riskCalls).toBe(1);
   });
 
   it("serves a burst of feed list requests from one chain read", async () => {
@@ -205,6 +213,39 @@ describe("abuse of the public API", () => {
     clock.t += 60;
     expect((await feeder.priceFor(t.mint)).kind).toBe("busy");
     expect(g.counts.priceCalls).toBe(2);
+  });
+});
+
+describe("risk reads", () => {
+  it("posts with unknown flags when the risk read fails, and keeps known flags after", async () => {
+    const c = stubChain();
+    const g = stubCoinGecko();
+    let fail = true;
+    const cg = {
+      ...g.cg,
+      async tokenRisk() {
+        if (fail) throw new Error("down");
+        return { mintAuthority: "yes", freezeAuthority: "no", isHoneypot: false };
+      },
+    } as unknown as CoinGeckoClient;
+    const clock = { t: 1_800_000_000, nowSecs: () => clock.t };
+    const t = token();
+    const feeder = new Feeder(c.chain, cg, publisher, [t], clock);
+    expect(await feeder.riskFor(t.mint)).toBe(
+      RISK.MINT_AUTHORITY_UNKNOWN | RISK.FREEZE_AUTHORITY_UNKNOWN | RISK.HONEYPOT_UNKNOWN,
+    );
+    fail = false;
+    // A failed read is retried after ten minutes, not on every post.
+    clock.t += 60;
+    expect(await feeder.riskFor(t.mint)).toBe(
+      RISK.MINT_AUTHORITY_UNKNOWN | RISK.FREEZE_AUTHORITY_UNKNOWN | RISK.HONEYPOT_UNKNOWN,
+    );
+    clock.t += 600;
+    expect(await feeder.riskFor(t.mint)).toBe(RISK.MINT_AUTHORITY);
+    // Six hours later a failed read keeps what was known.
+    fail = true;
+    clock.t += 6 * 3600;
+    expect(await feeder.riskFor(t.mint)).toBe(RISK.MINT_AUTHORITY);
   });
 });
 

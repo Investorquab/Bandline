@@ -25,3 +25,25 @@ export function bandBps(reserveUsdCents: bigint, baseBps: number, refTradeUsd: n
   const total = BigInt(baseBps) + impact;
   return Number(total > BigInt(BPS) ? BigInt(BPS) : total);
 }
+
+/** Mirrors `ema_step` in `math.rs`: one step of the feed's moving average. */
+export function emaStep(prevE18: bigint, newE18: bigint, dtSecs: number, tauSecs: number): bigint {
+  if (prevE18 === 0n || tauSecs <= 0 || dtSecs >= tauSecs * 10) return newE18;
+  const dt = BigInt(Math.max(0, dtSecs));
+  const ppm = 1_000_000n;
+  const w = (dt * ppm) / (dt + BigInt(tauSecs));
+  const diff = newE18 > prevE18 ? newE18 - prevE18 : prevE18 - newE18;
+  const step = (diff * w) / ppm;
+  return newE18 >= prevE18 ? prevE18 + step : prevE18 - step;
+}
+
+/**
+ * Mirrors `exit_value_cents` in `math.rs`: what selling tokens worth
+ * `valueCents` returns from a constant-product pool holding
+ * `reserveUsdCents` in total, half on each side, before fees.
+ */
+export function exitValueCents(valueCents: bigint, reserveUsdCents: bigint): bigint {
+  const depth = reserveUsdCents / 2n;
+  if (depth === 0n || valueCents === 0n) return 0n;
+  return (valueCents * depth) / (depth + valueCents);
+}

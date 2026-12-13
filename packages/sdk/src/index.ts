@@ -6,4 +6,5 @@ export * from "./instructions.js";
 export * from "./math.js";
 export * from "./quote.js";
 export * from "./reader.js";
+export * from "./risk.js";
 export * from "./sign.js";
