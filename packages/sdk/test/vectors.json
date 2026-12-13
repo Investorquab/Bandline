@@ -1,0 +1,99 @@
+{
+  "quotes": [
+    {
+      "name": "BONK, reserve about 1.26M USD",
+      "program_id": "9V6CbyFA3p1VDvnQKFqUpVZ24DH3R2vVpxh1iTenE26y",
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "price": "2214500000",
+      "expo": -14,
+      "reserve_usd_cents": "125880537",
+      "volume_24h_usd_cents": "13859048",
+      "last_trade_ts": "1797170400",
+      "observed_ts": "1797170412",
+      "hex": "5441494c464430317e0fa34598c700e341cff94ac4dffe8324f800c790d7d6783d4461e2fac2e376bc07c56e60ad3d3f177382eac6548fba1fd32cfd90ca02b3e7cfa185fdce7398a096fe8300000000f2ffffffd9c8800700000000e878d30000000000e0a41e6b00000000eca41e6b00000000"
+    },
+    {
+      "name": "negative timestamps and expo zero",
+      "program_id": "9V6CbyFA3p1VDvnQKFqUpVZ24DH3R2vVpxh1iTenE26y",
+      "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "price": "18446744073709551615",
+      "expo": 0,
+      "reserve_usd_cents": "0",
+      "volume_24h_usd_cents": "1",
+      "last_trade_ts": "-1",
+      "observed_ts": "-9223372036854775808",
+      "hex": "5441494c464430317e0fa34598c700e341cff94ac4dffe8324f800c790d7d6783d4461e2fac2e376c5f9fb32f49111ab20c33f2598fc836c113e291881ac21ee29169394011244e4ffffffffffffffff0000000000000000000000000100000000000000ffffffffffffffff0000000000000080"
+    }
+  ],
+  "band_bps": [
+    {
+      "reserve_usd_cents": "100000000",
+      "base_bps": 25,
+      "ref_trade_usd": 1000,
+      "band_bps": 45
+    },
+    {
+      "reserve_usd_cents": "1000000",
+      "base_bps": 25,
+      "ref_trade_usd": 1000,
+      "band_bps": 2025
+    },
+    {
+      "reserve_usd_cents": "0",
+      "base_bps": 25,
+      "ref_trade_usd": 1000,
+      "band_bps": 10000
+    },
+    {
+      "reserve_usd_cents": "125880537",
+      "base_bps": 25,
+      "ref_trade_usd": 1000,
+      "band_bps": 40
+    },
+    {
+      "reserve_usd_cents": "1",
+      "base_bps": 0,
+      "ref_trade_usd": 1,
+      "band_bps": 10000
+    },
+    {
+      "reserve_usd_cents": "18446744073709551615",
+      "base_bps": 25,
+      "ref_trade_usd": 1000,
+      "band_bps": 25
+    },
+    {
+      "reserve_usd_cents": "2600000",
+      "base_bps": 25,
+      "ref_trade_usd": 1000,
+      "band_bps": 794
+    }
+  ],
+  "to_e18": [
+    {
+      "price": "4127",
+      "expo": -5,
+      "e18": "41270000000000000"
+    },
+    {
+      "price": "1",
+      "expo": 0,
+      "e18": "1000000000000000000"
+    },
+    {
+      "price": "123",
+      "expo": -30,
+      "e18": "0"
+    },
+    {
+      "price": "2214500000",
+      "expo": -14,
+      "e18": "22145000000000"
+    },
+    {
+      "price": "18446744073709551615",
+      "expo": 0,
+      "e18": "18446744073709551615000000000000000000"
+    }
+  ]
+}
