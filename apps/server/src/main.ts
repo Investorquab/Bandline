@@ -42,7 +42,15 @@ async function main() {
   const chain = new Chain(conn, cfg.relayer);
   const tokens = await initialTokens(cfg, cg);
   const history = new History(cfg.dataDir);
-  const feeder = new Feeder(chain, cg, cfg.publisher, tokens, systemClock, history);
+  const feeder = new Feeder(
+    chain,
+    cg,
+    cfg.publisher,
+    tokens,
+    systemClock,
+    history,
+    cfg.limits.coinGeckoReadsPerHour,
+  );
   for (const sig of ["SIGINT", "SIGTERM"] as const) {
     process.on(sig, () => {
       history.saveNow();
@@ -62,6 +70,7 @@ async function main() {
     webDist: cfg.webDist,
     pullsPerIpPerMin: cfg.limits.perIpPerMin,
     pullsPerMin: cfg.limits.perMin,
+    pullsPerHour: cfg.limits.perHour,
     cluster,
     keeper: cfg.keeper,
   });

@@ -1,4 +1,4 @@
-/** Fixed one-minute windows, per key and overall. */
+/** Fixed windows (one minute unless given), per key and overall. */
 export class RateLimit {
   private window = 0;
   private total = 0;
@@ -8,24 +8,51 @@ export class RateLimit {
     private readonly perKeyLimit: number,
     private readonly totalLimit: number,
     private readonly now: () => number = () => Date.now(),
+    private readonly windowMs = 60_000,
   ) {}
 
-  /** Returns seconds to wait, or 0 if the call may go ahead (and counts it). */
-  take(key: string): number {
+  private roll(): number {
     const t = this.now();
-    const w = Math.floor(t / 60_000);
+    const w = Math.floor(t / this.windowMs);
     if (w !== this.window) {
       this.window = w;
       this.total = 0;
       this.perKey.clear();
     }
+    return t;
+  }
+
+  private waitSecs(t: number): number {
+    return Math.max(1, Math.ceil(((this.window + 1) * this.windowMs - t) / 1000));
+  }
+
+  /** Seconds to wait if the overall limit is reached, without counting anything. */
+  full(): number {
+    const t = this.roll();
+    return this.total >= this.totalLimit ? this.waitSecs(t) : 0;
+  }
+
+  /** Returns seconds to wait, or 0 if the call may go ahead (and counts it). */
+  take(key: string): number {
+    const t = this.roll();
     const used = this.perKey.get(key) ?? 0;
-    if (used >= this.perKeyLimit || this.total >= this.totalLimit) {
-      return Math.max(1, Math.ceil(((w + 1) * 60_000 - t) / 1000));
-    }
+    if (used >= this.perKeyLimit || this.total >= this.totalLimit) return this.waitSecs(t);
     this.perKey.set(key, used + 1);
     this.total += 1;
     return 0;
+  }
+}
+
+/** Callers asking for the same key while a task runs share its result. */
+export class SingleFlight<T> {
+  private inflight = new Map<string, Promise<T>>();
+
+  run(key: string, task: () => Promise<T>): Promise<T> {
+    const running = this.inflight.get(key);
+    if (running) return running;
+    const p = task().finally(() => this.inflight.delete(key));
+    this.inflight.set(key, p);
+    return p;
   }
 }
 

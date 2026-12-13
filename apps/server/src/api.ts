@@ -20,6 +20,8 @@ export interface ApiOptions {
   webDist: string;
   pullsPerIpPerMin: number;
   pullsPerMin: number;
+  /** Posts sent for visitors per hour, across everyone. */
+  pullsPerHour?: number;
   cluster: string;
   keeper?: { intervalSecs: number; heartbeatSecs: number; moveBps: number; enabled: boolean };
 }
@@ -112,6 +114,7 @@ const U64_TEXT = /^\d{1,20}$/;
 export function createApi(opts: ApiOptions) {
   const { feeder } = opts;
   const pulls = new RateLimit(opts.pullsPerIpPerMin, opts.pullsPerMin);
+  const pullPosts = new RateLimit(Number.POSITIVE_INFINITY, opts.pullsPerHour ?? 300, undefined, 3_600_000);
   const quotes = new RateLimit(opts.pullsPerIpPerMin * 2, opts.pullsPerMin * 2);
   const borrows = new RateLimit(30, 600);
   const webRoot = opts.webDist ? resolve(opts.webDist) : "";
@@ -199,15 +202,18 @@ export function createApi(opts: ApiOptions) {
           { error: "Too many requests", retryAfterSecs: wait },
           { "retry-after": `${wait}` },
         );
-      const prices = await feeder.readPrices([mint]);
-      const snap = prices.get(mint);
-      if (!snap) return send(res, 502, { error: "CoinGecko returned no price for that token" });
+      const fresh = await feeder.priceFor(mint);
+      if (fresh.kind === "busy") {
+        return send(res, 503, { error: "CoinGecko reads are at their hourly limit", retryAfterSecs: 300 });
+      }
+      if (fresh.kind === "none")
+        return send(res, 502, { error: "CoinGecko returned no price for that token" });
       const q = quoteFrom(
-        snap,
+        fresh.snap,
         new PublicKey(mint),
         token.decimals,
         feeder.chain.feedProgram ?? TAILFEED_PROGRAM_ID,
-        feeder.clock.nowSecs(),
+        fresh.snap.readAt,
         feeder.publisher,
       );
       if (!q.ok) return send(res, 502, { error: q.reason });
@@ -230,7 +236,7 @@ export function createApi(opts: ApiOptions) {
       const body = await readJson(req);
       const mint = typeof body?.mint === "string" ? body.mint : "";
       if (!feeder.tracked(mint)) return send(res, 404, { error: "Tailfeed doesn't track that token" });
-      const wait = pulls.take(ip);
+      const wait = pulls.take(ip) || pullPosts.full();
       if (wait)
         return send(
           res,
@@ -239,6 +245,7 @@ export function createApi(opts: ApiOptions) {
           { "retry-after": `${wait}` },
         );
       const outcome = await feeder.pull(mint);
+      if (outcome.kind === "posted") pullPosts.take("all");
       const after = (await feeder.chain.readFeeds([new PublicKey(mint)])).get(mint) ?? null;
       return send(res, outcome.kind === "posted" ? 200 : 409, { outcome, feed: feedView(after) });
     }

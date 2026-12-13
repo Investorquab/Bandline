@@ -5,7 +5,7 @@ import { PostError } from "./chain.js";
 import type { CoinGeckoClient, TokenSnapshot } from "./coingecko.js";
 import { History, type PostRecord } from "./history.js";
 import { quoteFrom } from "./quoter.js";
-import { KeyedLock } from "./ratelimit.js";
+import { KeyedLock, RateLimit, SingleFlight } from "./ratelimit.js";
 import { emptyStatus, type MintStatus, Stats } from "./state.js";
 import type { TrackedToken } from "./tokens.js";
 
@@ -15,6 +15,9 @@ export type PostOutcome =
   | { kind: "held_back"; why: "cooling"; moveBps: number; until: number }
   | { kind: "refused"; error: string; logs: string[] }
   | { kind: "no_price" };
+
+export type Fresh =
+  { kind: "price"; snap: TokenSnapshot & { readAt: number } } | { kind: "none" } | { kind: "busy" };
 
 export interface Clock {
   nowSecs(): number;
@@ -31,7 +34,18 @@ export class Feeder {
   readonly latest = new Map<string, TokenSnapshot & { readAt: number }>();
   readonly stats = new Stats();
   private readonly lock = new KeyedLock();
+  private readonly pullFlight = new SingleFlight<PostOutcome>();
+  private readonly priceFlight = new SingleFlight<Fresh>();
+  private onDemandReads: RateLimit;
+  /** The CoinGecko read time of each token's last post: a read no newer can't be posted again. */
+  private readonly postedObserved = new Map<string, number>();
   feedConfig: FeedConfig | null = null;
+  /** A token posted this recently is not posted again for a visitor. */
+  pullGapSecs = 20;
+  /** Pulls and quotes for the same token share a CoinGecko read this recent. */
+  priceCacheSecs = 5;
+  /** When on-demand reads run out, a read this recent is still served. */
+  staleServeSecs = 30;
 
   constructor(
     readonly chain: Chain,
@@ -40,7 +54,16 @@ export class Feeder {
     public tokens: TrackedToken[],
     readonly clock: Clock = systemClock,
     readonly history: History = new History(),
-  ) {}
+    /** CoinGecko reads per hour for pulls and quotes; the keeper's reads are not counted. */
+    onDemandReadsPerHour = 300,
+  ) {
+    this.onDemandReads = new RateLimit(
+      Number.POSITIVE_INFINITY,
+      onDemandReadsPerHour,
+      () => this.clock.nowSecs() * 1000,
+      3_600_000,
+    );
+  }
 
   tracked(mint: string): TrackedToken | undefined {
     return this.tokens.find((t) => t.mint === mint);
@@ -76,6 +99,28 @@ export class Feeder {
       this.stats.coinGeckoErrors += 1;
       throw e;
     }
+  }
+
+  /**
+   * The latest CoinGecko read for one token, for a pull or a quote. Reads
+   * a few seconds old are shared, callers at the same moment share one
+   * read, and on-demand reads have an hourly budget so a flood of
+   * visitors can't use up the API key.
+   */
+  async priceFor(mint: string): Promise<Fresh> {
+    const now = this.clock.nowSecs();
+    const latest = this.latest.get(mint);
+    const cached = latest && latest.readAt > (this.postedObserved.get(mint) ?? -1) ? latest : undefined;
+    if (cached && now - cached.readAt < this.priceCacheSecs) return { kind: "price", snap: cached };
+    return this.priceFlight.run(mint, async () => {
+      if (this.onDemandReads.take("all")) {
+        if (cached && now - cached.readAt < this.staleServeSecs) return { kind: "price", snap: cached };
+        return { kind: "busy" };
+      }
+      const prices = await this.readPrices([mint]);
+      const snap = this.latest.get(mint);
+      return prices.has(mint) && snap ? { kind: "price", snap } : { kind: "none" };
+    });
   }
 
   /**
@@ -154,6 +199,7 @@ export class Feeder {
         const signature = await this.chain.post(q.signed);
         this.history.add(mint, record("post", this.clock.nowSecs(), signature, moved));
         st.lastPostedAt = now;
+        this.postedObserved.set(mint, observedTs);
         st.lastSignature = signature;
         st.lastError = null;
         st.coolingUntil = null;
@@ -202,18 +248,28 @@ export class Feeder {
     return results;
   }
 
-  /** A visitor's pull: fresh CoinGecko read for one token, then post. */
-  async pull(mint: string): Promise<PostOutcome> {
-    const prices = await this.readPrices([mint]);
-    const snap = prices.get(mint);
-    if (!snap) return { kind: "no_price" };
-    const observedTs = this.clock.nowSecs();
-    const feeds = await this.chain.readFeeds([new PublicKey(mint)]);
-    return this.postSnapshot(mint, snap, observedTs, feeds.get(mint) ?? null, {
-      force: true,
-      heartbeatSecs: 0,
-      minMoveBps: 0,
-      source: "pull",
+  /**
+   * A visitor's pull: a CoinGecko read for one token, then a post. Pulls
+   * for the same token at the same moment share one transaction, and a
+   * token posted in the last `pullGapSecs` is not posted again.
+   */
+  pull(mint: string): Promise<PostOutcome> {
+    return this.pullFlight.run(mint, async () => {
+      const last = this.statusOf(mint).lastPostedAt;
+      const since = last === null ? null : this.clock.nowSecs() - last;
+      if (since !== null && since < this.pullGapSecs) {
+        return { kind: "skipped", why: `it was posted ${since} s ago` };
+      }
+      const fresh = await this.priceFor(mint);
+      if (fresh.kind === "busy") return { kind: "skipped", why: "CoinGecko reads are at their hourly limit" };
+      if (fresh.kind === "none") return { kind: "no_price" };
+      const feeds = await this.chain.readFeeds([new PublicKey(mint)]);
+      return this.postSnapshot(mint, fresh.snap, fresh.snap.readAt, feeds.get(mint) ?? null, {
+        force: true,
+        heartbeatSecs: 0,
+        minMoveBps: 0,
+        source: "pull",
+      });
     });
   }
 }

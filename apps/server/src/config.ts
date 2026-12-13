@@ -26,7 +26,7 @@ export interface Config {
     thinMinUsd: number;
     fixed: string[];
   };
-  limits: { perIpPerMin: number; perMin: number };
+  limits: { perIpPerMin: number; perMin: number; perHour: number; coinGeckoReadsPerHour: number };
 }
 
 type Env = Record<string, string | undefined>;
@@ -91,6 +91,13 @@ export function loadConfig(env: Env = process.env): Config {
         .map((s) => s.trim())
         .filter(Boolean),
     },
-    limits: { perIpPerMin: num(env, "PULLS_PER_IP_PER_MIN", 6), perMin: num(env, "PULLS_PER_MIN", 60) },
+    limits: {
+      perIpPerMin: num(env, "PULLS_PER_IP_PER_MIN", 6),
+      perMin: num(env, "PULLS_PER_MIN", 30),
+      // Posts sent for visitors in an hour: each costs the relayer a fee.
+      perHour: num(env, "PULLS_PER_HOUR", 300),
+      // CoinGecko reads for pulls and quotes in an hour, on top of the keeper's.
+      coinGeckoReadsPerHour: num(env, "COINGECKO_READS_PER_HOUR", 300),
+    },
   };
 }

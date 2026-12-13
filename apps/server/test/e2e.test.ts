@@ -188,6 +188,9 @@ describe.skipIf(!hasValidator())("end to end on a local validator", () => {
     let base = "";
     let server: ReturnType<typeof createApi>;
     beforeAll(async () => {
+      // The keeper read and posted a moment ago; these tests are about the pull itself.
+      feeder.pullGapSecs = 0;
+      feeder.priceCacheSecs = 0;
       server = createApi({
         feeder,
         trustProxy: false,
