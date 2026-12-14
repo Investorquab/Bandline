@@ -1,5 +1,5 @@
 import { api, explorerAddress, explorerTx, type PostRecord } from "../api.js";
-import { borrowPanel, feedChart, guardBadge, pullPanel, tokenCell } from "../components.js";
+import { borrowPanel, coinGeckoCredit, feedChart, guardBadge, pullPanel, tokenCell } from "../components.js";
 import { h, replace } from "../dom.js";
 import {
   decimalText,
@@ -161,6 +161,7 @@ export const feedPage: Page = (root, store, params) => {
           factRow("Updates", f ? groupDigits(f.updates) : "0", ""),
         ),
       ),
+      coinGeckoCredit(),
       h(
         "dl",
         { class: "keys" },

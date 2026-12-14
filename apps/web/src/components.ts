@@ -16,6 +16,27 @@ import { exitValueCents, guardState, refusalSentence, tokenLabel, vaultFigures }
 import { link } from "./router.js";
 import type { FeedStore } from "./store.js";
 
+/** CoinGecko's attribution guide: the official logo, linked, next to the data it credits. */
+export const COINGECKO_API_URL = "https://www.coingecko.com/en/api/?utm_source=tailfeed&utm_medium=referral";
+
+export function coinGeckoCredit(): HTMLElement {
+  return h(
+    "p",
+    { class: "cg-credit" },
+    h("span", null, "Data powered by"),
+    h(
+      "a",
+      {
+        href: COINGECKO_API_URL,
+        target: "_blank",
+        rel: "noopener",
+        "aria-label": "Powered by CoinGecko API",
+      },
+      h("img", { src: "/coingecko-api.svg", alt: "CoinGecko API", width: 132, height: 24 }),
+    ),
+  );
+}
+
 export function tokenCell(row: TokenRow, withName = true): HTMLElement {
   return h(
     "span",
@@ -28,6 +49,9 @@ export function tokenCell(row: TokenRow, withName = true): HTMLElement {
           height: 20,
           loading: "lazy",
           referrerpolicy: "no-referrer",
+          // An image that fails to load shows the same blank circle as a token without one.
+          onerror: (e: Event) =>
+            (e.target as HTMLElement).replaceWith(h("span", { class: "token-blank", "aria-hidden": "true" })),
         })
       : h("span", { class: "token-blank", "aria-hidden": "true" }),
     h("span", { class: "token-symbol" }, tokenLabel(row)),

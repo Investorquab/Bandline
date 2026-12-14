@@ -127,6 +127,32 @@ describe("every page renders from real server responses", () => {
     expect(counts).toMatch(/\d/);
   });
 
+  it("credits CoinGecko next to its data, with the logo and a link", async () => {
+    const api = "https://www.coingecko.com/en/api/?utm_source=tailfeed&utm_medium=referral";
+    for (const path of ["/", `/feed/${byMint("TESTA")}`]) {
+      await visit(path);
+      const credit = document.querySelector("main .cg-credit");
+      expect(credit?.textContent).toContain("Data powered by");
+      expect(credit?.querySelector("a")?.getAttribute("href")).toBe(api);
+      expect(credit?.querySelector("img")?.getAttribute("src")).toBe("/coingecko-api.svg");
+      expect(credit?.querySelector("img")?.getAttribute("alt")).toBe("CoinGecko API");
+    }
+    const foot = document.querySelector("footer .attribution");
+    expect(foot?.textContent).toBe("Powered by CoinGecko API");
+    expect(foot?.querySelector("a")?.getAttribute("href")).toBe(api);
+  });
+
+  it("a token image that fails to load becomes a blank circle", async () => {
+    const { tokenCell } = await import("../src/components.js");
+    const row = { ...feeds.tokens[0], imageUrl: "https://assets.geckoterminal.com/abc" };
+    const cell = tokenCell(row);
+    const img = cell.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("https://assets.geckoterminal.com/abc");
+    img?.dispatchEvent(new Event("error"));
+    expect(cell.querySelector("img")).toBeNull();
+    expect(cell.querySelector(".token-blank")).not.toBeNull();
+  });
+
   it("unknown paths and bad mints get the not-found page", async () => {
     expect(await visit("/nope")).toContain("There's no page here");
     expect(await visit("/feed/not-a-mint!")).toContain("There's no page here");

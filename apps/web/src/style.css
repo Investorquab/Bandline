@@ -187,6 +187,25 @@ p {
   font-weight: 600;
   color: var(--ink);
 }
+.attribution a {
+  color: inherit;
+}
+.cg-credit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cg-credit a {
+  display: inline-flex;
+}
+.cg-credit img {
+  display: block;
+  height: 20px;
+  width: auto;
+}
 
 /* Buttons and inputs */
 

@@ -43,6 +43,8 @@ describe("web build serving", () => {
     expect(page.status).toBe(200);
     expect(page.headers.get("cache-control")).toBe("no-cache");
     expect(page.headers.get("content-security-policy")).toContain("default-src 'self'");
+    // Token images come from CoinGecko and from GeckoTerminal, its onchain image host.
+    expect(page.headers.get("content-security-policy")).toContain("https://assets.geckoterminal.com");
     expect(await page.text()).toContain("<title>t</title>");
   });
 

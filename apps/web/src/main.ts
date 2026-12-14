@@ -4,6 +4,7 @@ import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-semi-condensed/600.css";
 import "@fontsource/barlow-semi-condensed/700.css";
 import "./style.css";
+import { COINGECKO_API_URL } from "./components.js";
 import { h, replace, s } from "./dom.js";
 import { borrowPage } from "./pages/borrow.js";
 import { buildersPage } from "./pages/builders.js";
@@ -68,7 +69,12 @@ function boot() {
     h(
       "footer",
       { class: "site-foot" },
-      h("span", { class: "attribution" }, "Data by CoinGecko API"),
+      h(
+        "span",
+        { class: "attribution" },
+        "Powered by ",
+        h("a", { href: COINGECKO_API_URL, target: "_blank", rel: "noopener" }, "CoinGecko API"),
+      ),
       h(
         "span",
         null,

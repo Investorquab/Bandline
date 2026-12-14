@@ -1,4 +1,4 @@
-import { borrowPanel, feedChart, feedsTable, pullPanel } from "../components.js";
+import { borrowPanel, coinGeckoCredit, feedChart, feedsTable, pullPanel } from "../components.js";
 import { h } from "../dom.js";
 import { formatAge } from "../format.js";
 import type { Page } from "../main.js";
@@ -49,6 +49,7 @@ export const feedsPage: Page = (root, store) => {
       { class: "block" },
       h("div", { class: "block-head" }, h("h2", null, "Live feeds"), tableNote),
       table.el,
+      coinGeckoCredit(),
     ),
     h("section", { class: "panels" }, pull.el, borrow.el),
   );
