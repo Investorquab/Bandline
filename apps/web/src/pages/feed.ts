@@ -10,6 +10,7 @@ import {
   formatUtcTime,
   groupDigits,
   shortKey,
+  significantText,
 } from "../format.js";
 import { emaGapBps, tokenLabel } from "../guard.js";
 import type { Page } from "../main.js";
@@ -138,7 +139,11 @@ export const feedPage: Page = (root, store, params) => {
         h(
           "tbody",
           null,
-          factRow("Price (USD)", f ? decimalText(f.price, f.expo) : "none", cg ? cg.price : "not read yet"),
+          factRow(
+            "Price (USD)",
+            f ? decimalText(f.price, f.expo) : "none",
+            cg ? significantText(cg.price) : "not read yet",
+          ),
           factRow(
             "Pool reserve",
             f ? formatUsdCents(f.reserveUsdCents) : "",

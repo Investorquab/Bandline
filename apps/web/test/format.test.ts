@@ -6,6 +6,7 @@ import {
   formatDollars,
   formatPrice,
   formatUsdCents,
+  significantText,
   toBaseUnits,
   toCents,
 } from "../src/format.js";
@@ -60,5 +61,19 @@ describe("what a visitor types", () => {
     expect(toCents("$1,250.5")).toBe(125_050n);
     expect(toCents("1.234")).toBeNull();
     expect(toCents("abc")).toBeNull();
+  });
+});
+
+describe("significantText", () => {
+  it("cuts CoinGecko's long decimals to 12 significant digits", () => {
+    expect(significantText("0.079553207174990755701594170968639115227612")).toBe("0.0795532071749");
+    expect(significantText("0.0000002124193844221765437781")).toBe("0.000000212419384422");
+    expect(significantText("1234567.891234567891")).toBe("1234567.89123");
+    expect(significantText("123456789012345")).toBe("123456789012000");
+  });
+  it("leaves short and odd values alone", () => {
+    expect(significantText("0.0794")).toBe("0.0794");
+    expect(significantText("0")).toBe("0");
+    expect(significantText("not a number")).toBe("not a number");
   });
 });

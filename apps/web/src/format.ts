@@ -4,6 +4,24 @@
  * until the last step so no digits are lost on the way.
  */
 
+/**
+ * A plain decimal string cut to `sig` significant digits, for CoinGecko
+ * prices, which arrive with 60 or more decimal places.
+ */
+export function significantText(text: string, sig = 12): string {
+  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text.trim());
+  if (!m) return text;
+  const [, sign, int = "", frac = ""] = m;
+  const digits = (int + frac).replace(/^0+/, "");
+  if (digits.length <= sig) return text.trim();
+  const lead = (int + frac).length - digits.length; // zeros before the first significant digit
+  const keep = lead + sig;
+  const all = (int + frac).slice(0, keep).padEnd(int.length, "0");
+  const i = all.slice(0, int.length).replace(/^0+(?=\d)/, "") || "0";
+  const f = all.slice(int.length).replace(/0+$/, "");
+  return `${sign}${i}${f ? `.${f}` : ""}`;
+}
+
 /** `price` times 10^`expo` as a plain decimal string. */
 export function decimalText(price: string, expo: number): string {
   const neg = price.startsWith("-");
