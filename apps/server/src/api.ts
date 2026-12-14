@@ -211,14 +211,14 @@ export function createApi(opts: ApiOptions) {
 
     if (path === "/api/history" && req.method === "GET") {
       const mint = url.searchParams.get("mint") ?? "";
-      if (!feeder.tracked(mint)) return send(res, 404, { error: "Tailfeed doesn't track that token" });
+      if (!feeder.tracked(mint)) return send(res, 404, { error: "Bandline doesn't track that token" });
       return send(res, 200, { mint, now: feeder.clock.nowSecs(), records: feeder.history.of(mint) });
     }
 
     if (path === "/api/quote" && req.method === "GET") {
       const mint = url.searchParams.get("mint") ?? "";
       const token = feeder.tracked(mint);
-      if (!token) return send(res, 404, { error: "Tailfeed doesn't track that token" });
+      if (!token) return send(res, 404, { error: "Bandline doesn't track that token" });
       const wait = quotes.take(ip);
       if (wait)
         return send(
@@ -261,7 +261,7 @@ export function createApi(opts: ApiOptions) {
     if (path === "/api/pull" && req.method === "POST") {
       const body = await readJson(req);
       const mint = typeof body?.mint === "string" ? body.mint : "";
-      if (!feeder.tracked(mint)) return send(res, 404, { error: "Tailfeed doesn't track that token" });
+      if (!feeder.tracked(mint)) return send(res, 404, { error: "Bandline doesn't track that token" });
       const wait = pulls.take(ip) || pullPosts.full();
       if (wait)
         return send(
@@ -279,11 +279,46 @@ export function createApi(opts: ApiOptions) {
       return send(res, outcome.kind === "posted" ? 200 : 409, { outcome, feed: feedView(after) });
     }
 
+    if (path === "/api/pull-and-borrow" && req.method === "POST") {
+      // A fresh price and the demo vault's check in one transaction, like a real
+      // lender would use Bandline: the price is verified, stored and read together.
+      const body = await readJson(req);
+      const mint = typeof body?.mint === "string" ? body.mint : "";
+      if (!feeder.tracked(mint)) return send(res, 404, { error: "Bandline doesn't track that token" });
+      const amount = String(body?.collateralAmount ?? "");
+      const borrow = String(body?.borrowUsdCents ?? "");
+      if (!U64_TEXT.test(amount) || !U64_TEXT.test(borrow)) {
+        return send(res, 400, { error: "collateralAmount and borrowUsdCents must be whole numbers" });
+      }
+      const a = BigInt(amount);
+      const b = BigInt(borrow);
+      if (a >= 1n << 64n || b >= 1n << 64n) return send(res, 400, { error: "Number too large" });
+      const wait = pulls.take(ip) || pullPosts.full() || borrows.take(ip);
+      if (wait)
+        return send(
+          res,
+          429,
+          { error: "Too many pulls", retryAfterSecs: wait },
+          { "retry-after": `${wait}` },
+        );
+      const outcome = await feeder.pullAndBorrow(mint, a, b);
+      if (outcome.kind === "posted") {
+        pullPosts.take("all");
+        feedsCache = null;
+        feeder.stats.borrowChecks.allowed += 1;
+      } else if (outcome.kind === "vault_refused") {
+        feeder.stats.borrowChecks.refused += 1;
+        feeder.stats.bump(feeder.stats.borrowRefusals, outcome.reason);
+      }
+      const after = (await feeder.chain.readFeeds([new PublicKey(mint)])).get(mint) ?? null;
+      return send(res, outcome.kind === "posted" ? 200 : 409, { outcome, feed: feedView(after) });
+    }
+
     if (path === "/api/check-borrow" && req.method === "POST") {
       const body = await readJson(req);
       const mint = typeof body?.mint === "string" ? body.mint : "";
       const token = feeder.tracked(mint);
-      if (!token) return send(res, 404, { error: "Tailfeed doesn't track that token" });
+      if (!token) return send(res, 404, { error: "Bandline doesn't track that token" });
       const amount = String(body?.collateralAmount ?? "");
       const borrow = String(body?.borrowUsdCents ?? "");
       if (!U64_TEXT.test(amount) || !U64_TEXT.test(borrow)) {

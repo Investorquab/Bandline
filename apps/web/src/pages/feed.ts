@@ -101,12 +101,12 @@ export const feedPage: Page = (root, store, params) => {
     if (!row) {
       replace(
         head,
-        h("h1", null, "Tailfeed doesn't track this token"),
+        h("h1", null, "Bandline doesn't track this token"),
         h("p", null, link("/", "See the tracked feeds")),
       );
       return;
     }
-    document.title = `${tokenLabel(row)} feed · Tailfeed`;
+    document.title = `${tokenLabel(row)} feed · Bandline`;
     replace(head, h("h1", null, tokenCell(row)), guardBadge(row, store));
     const f = row.feed && row.feed.updates !== "0" ? row.feed : null;
     const cg = row.coingecko;

@@ -28,17 +28,17 @@ export const howPage: Page = (root, store) => {
         h(
           "p",
           null,
-          "Solana's built-in Ed25519 program verifies the publisher's signature over the 118-byte quote: price, the token's decimals, pool reserve, 24 h volume, the time CoinGecko was read, CoinGecko's mint authority, freeze authority and honeypot checks, the token and the Tailfeed program id.",
+          "Solana's built-in Ed25519 program verifies the publisher's signature over the 118-byte quote: price, the token's decimals, pool reserve, 24 h volume, the time CoinGecko was read, CoinGecko's mint authority, freeze authority and honeypot checks, the token and the Bandline program id.",
         ),
       ),
       h(
         "li",
         null,
-        h("h3", null, "Tailfeed post"),
+        h("h3", null, "Bandline post"),
         h(
           "p",
           null,
-          "Tailfeed reads the instruction just before it, through the instructions sysvar, and accepts it only if it holds exactly one signature, made by the publisher key in its config, over that same message. Then it runs the guards below and stores the price with its band, the risk flags, and a 30-minute moving average it updates on chain with every post.",
+          "Bandline reads the instruction just before it, through the instructions sysvar, and accepts it only if it holds exactly one signature, made by the publisher key in its config, over that same message. Then it runs the guards below and stores the price with its band, the risk flags, and a 30-minute moving average it updates on chain with every post.",
         ),
       ),
       h(
@@ -48,7 +48,7 @@ export const howPage: Page = (root, store) => {
         h(
           "p",
           null,
-          "A consumer such as Tailvault reads the feed account with Tailfeed's reader and its own limits. ",
+          "A consumer such as Bandline Vault reads the feed account with Bandline's reader and its own limits. ",
           link("/borrow", "Try it with the demo lender"),
           ".",
         ),
@@ -57,7 +57,7 @@ export const howPage: Page = (root, store) => {
     h(
       "section",
       { class: "block" },
-      h("h2", null, "What the Tailfeed program refuses"),
+      h("h2", null, "What the Bandline program refuses"),
       h(
         "div",
         { class: "table-wrap" },
@@ -145,7 +145,7 @@ export const howPage: Page = (root, store) => {
       h("tr", null, h("td", null, a), h("td", { class: "num" }, b), h("td", null, c));
     replace(
       guards,
-      row("Signed by the publisher", "one key in the config", "Prices nobody at Tailfeed signed."),
+      row("Signed by the publisher", "one key in the config", "Prices nobody at Bandline signed."),
       row(
         "For this program and this token",
         "in the signed message",

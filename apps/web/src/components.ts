@@ -17,7 +17,7 @@ import { link } from "./router.js";
 import type { FeedStore } from "./store.js";
 
 /** CoinGecko's attribution guide: the official logo, linked, next to the data it credits. */
-export const COINGECKO_API_URL = "https://www.coingecko.com/en/api/?utm_source=tailfeed&utm_medium=referral";
+export const COINGECKO_API_URL = "https://www.coingecko.com/en/api/?utm_source=bandline&utm_medium=referral";
 
 export function coinGeckoCredit(): HTMLElement {
   return h(
@@ -238,7 +238,7 @@ export function pullPanel(store: FeedStore, initial: string | null, opts: { fixe
               null,
               `CoinGecko onchain price read and signed, ${f ? formatUtcTime(Number(f.observedTs)) : "just now"}`,
             ),
-            h("li", null, "Ed25519 check and Tailfeed post in one transaction"),
+            h("li", null, "Ed25519 check and Bandline post in one transaction"),
             h(
               "li",
               null,
@@ -266,13 +266,13 @@ export function pullPanel(store: FeedStore, initial: string | null, opts: { fixe
           ),
         );
       } else if (o.kind === "refused") {
-        replace(result, h("p", { class: "note-red" }, `The Tailfeed program refused the post: ${o.error}.`));
+        replace(result, h("p", { class: "note-red" }, `The Bandline program refused the post: ${o.error}.`));
       } else if (o.kind === "no_price") {
         replace(
           result,
           h("p", { class: "note-red" }, "CoinGecko returned no price for this token just now."),
         );
-      } else {
+      } else if (o.kind === "skipped") {
         replace(result, h("p", { class: "muted" }, `Nothing was posted (${o.why}).`));
       }
       void store.refresh();
@@ -369,6 +369,91 @@ function sizeTable(quotedCents: bigint, reserveUsdCents: bigint, typed: string, 
   );
 }
 
+/**
+ * The check above was a simulation. This sends it for real, the way a lender
+ * would use Bandline: a fresh CoinGecko price, verified, stored and read by the
+ * vault in one transaction.
+ */
+function oneTransaction(store: FeedStore, row: TokenRow, units: bigint, cents: bigint): HTMLElement {
+  const button = h(
+    "button",
+    { class: "btn", type: "button" },
+    "Run it in one transaction with a fresh price",
+  );
+  const out = h("div", { class: "panel-result", "aria-live": "polite" });
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "Reading CoinGecko and sending one transaction";
+    replace(out);
+    try {
+      const r = await api.pullAndBorrow(row.mint, units, cents);
+      const o = r.outcome;
+      const cluster = store.data?.cluster ?? "devnet";
+      if (o.kind === "posted") {
+        const f = r.feed;
+        const url = explorerTx(o.signature, cluster);
+        replace(
+          out,
+          h(
+            "ol",
+            { class: "steps num" },
+            h(
+              "li",
+              null,
+              `CoinGecko onchain price read and signed, ${f ? formatUtcTime(Number(f.observedTs)) : "just now"}`,
+            ),
+            h("li", null, "Ed25519 check, Bandline post and Bandline Vault's check, in one transaction"),
+            h(
+              "li",
+              null,
+              `Landed in slot ${f ? groupDigits(f.postedSlot) : "?"}`,
+              url
+                ? [" · ", h("a", { href: url, target: "_blank", rel: "noopener" }, "view on Explorer")]
+                : null,
+            ),
+          ),
+          h(
+            "p",
+            { class: "muted" },
+            "The vault read a price that was verified and stored a moment earlier, in the same transaction.",
+          ),
+        );
+      } else if (o.kind === "vault_refused") {
+        replace(
+          out,
+          h(
+            "p",
+            { class: "note-red" },
+            `With the fresh price the vault refuses (${o.reason}), so nothing was sent and no fee was paid.`,
+          ),
+        );
+      } else if (o.kind === "held_back") {
+        replace(
+          out,
+          h(
+            "p",
+            { class: "note-amber" },
+            `CoinGecko's price moved ${Math.round(o.moveBps / 100)}% since the last post. The program refuses a move that large until ${formatUtcTime(o.until)}, so nothing was sent.`,
+          ),
+        );
+      } else if (o.kind === "refused") {
+        replace(out, h("p", { class: "note-red" }, `The Bandline program refused the post: ${o.error}.`));
+      } else if (o.kind === "no_price") {
+        replace(out, h("p", { class: "note-red" }, "CoinGecko returned no price for this token just now."));
+      } else {
+        replace(out, h("p", { class: "muted" }, `Nothing was sent (${o.why}). Try again in a few seconds.`));
+      }
+      void store.refresh();
+    } catch (e) {
+      replace(out, h("p", { class: "note-red" }, errorText(e)));
+    } finally {
+      button.disabled = false;
+      button.textContent = "Run it in one transaction with a fresh price";
+    }
+  });
+  return h("div", { class: "one-tx" }, button, out);
+}
+
 /** "Try to borrow": the demo vault judges a loan against the live feed. */
 export function borrowPanel(store: FeedStore, initial: string | null) {
   const sel = tokenSelect(store, initial, "borrow-token");
@@ -458,6 +543,7 @@ export function borrowPanel(store: FeedStore, initial: string | null) {
             h("h3", null, heading),
             h("p", { class: "verdict-word" }, "Allowed by the vault program"),
             lines,
+            oneTransaction(store, row, units, cents),
           ),
         );
       } else {
@@ -487,7 +573,7 @@ export function borrowPanel(store: FeedStore, initial: string | null) {
     h(
       "p",
       { class: "panel-intro" },
-      "Tailvault is a demo lender on Solana. It reads the feed account on-chain, refuses a price that is old, thin, too uncertain or moving too fast, and values your collateral at what it would sell for. This runs the program as a simulation, so nothing is signed or paid.",
+      "Bandline Vault is a demo lender on Solana. It reads the feed account on-chain, refuses a price that is old, thin, too uncertain or moving too fast, and values your collateral at what it would sell for. The check runs the program as a simulation, so nothing is signed or paid. An allowed borrow can then run for real in one transaction, with a fresh price.",
     ),
     form,
     result,

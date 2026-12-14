@@ -112,7 +112,8 @@ export interface StatsResponse {
 }
 
 export type PullOutcome =
-  | { kind: "posted"; signature: string; moveBps: number | null }
+  | { kind: "posted"; signature: string; moveBps: number | null; vaultLogs?: string[] }
+  | { kind: "vault_refused"; reason: string; logs: string[] }
   | { kind: "skipped"; why: string }
   | { kind: "held_back"; why: "cooling"; moveBps: number; until: number }
   | { kind: "refused"; error: string; logs: string[] }
@@ -141,7 +142,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(path, { ...init, headers: { "content-type": "application/json", ...init?.headers } });
   } catch {
-    throw new ApiError(0, "The Tailfeed server can't be reached right now.");
+    throw new ApiError(0, "The Bandline server can't be reached right now.");
   }
   const body = (await res.json().catch(() => null)) as
     | (T & { error?: string; retryAfterSecs?: number })
@@ -160,6 +161,15 @@ export const api = {
   history: (mint: string) => call<HistoryResponse>(`/api/history?mint=${encodeURIComponent(mint)}`),
   stats: () => call<StatsResponse>("/api/stats"),
   pull: (mint: string) => call<PullResponse>("/api/pull", { method: "POST", body: JSON.stringify({ mint }) }),
+  pullAndBorrow: (mint: string, collateralAmount: bigint, borrowUsdCents: bigint) =>
+    call<PullResponse>("/api/pull-and-borrow", {
+      method: "POST",
+      body: JSON.stringify({
+        mint,
+        collateralAmount: collateralAmount.toString(),
+        borrowUsdCents: borrowUsdCents.toString(),
+      }),
+    }),
   checkBorrow: (mint: string, collateralAmount: bigint, borrowUsdCents: bigint) =>
     call<BorrowResponse>("/api/check-borrow", {
       method: "POST",

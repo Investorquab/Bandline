@@ -19,7 +19,7 @@ export const borrowPage: Page = (root, store) => {
       h(
         "p",
         { class: "lede" },
-        "Tailvault is the kind of program Tailfeed is for: a lender that wants a price for a token no oracle lists. It reads the feed account, checks it, and values your collateral at what selling all of it into the token's pool would return.",
+        "Bandline Vault is the kind of program Bandline is for: a lender that wants a price for a token no oracle lists. It reads the feed account, checks it, and values your collateral at what selling all of it into the token's pool would return.",
       ),
     ),
     h(

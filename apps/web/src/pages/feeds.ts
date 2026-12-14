@@ -37,7 +37,7 @@ export const feedsPage: Page = (root, store) => {
         h(
           "p",
           { class: "lede" },
-          "Each update is signed from CoinGecko's onchain data and verified by the Tailfeed program in the same transaction that stores it. The program refuses a price that is old or jumps too far at once, and a reader refuses one that sits on thin liquidity.",
+          "Each update is signed from CoinGecko's onchain data and verified by the Bandline program in the same transaction that stores it. The program refuses a price that is old or jumps too far at once, and a reader refuses one that sits on thin liquidity.",
         ),
         h("div", { class: "actions" }, pullNow, tryBorrow),
         h("p", { class: "muted small" }, "No wallet needed. The demo pays devnet fees for you."),

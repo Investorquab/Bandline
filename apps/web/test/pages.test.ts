@@ -14,6 +14,7 @@ const borrowThin = fixture("borrow-thin.json");
 
 const byMint = (symbol: string) => feeds.tokens.find((t: { symbol: string }) => t.symbol === symbol).mint;
 const errors: unknown[] = [];
+const calls: string[] = [];
 
 function respond(body: string, status = 200) {
   return new Response(body, { status, headers: { "content-type": "application/json" } });
@@ -39,6 +40,21 @@ beforeAll(async () => {
           return respond(stats);
         case "/api/pull":
           return respond(pull);
+        case "/api/pull-and-borrow":
+          calls.push(url.pathname);
+          // Shaped like the server's answer when the post and the vault's check land together.
+          return respond(
+            JSON.stringify({
+              outcome: {
+                kind: "posted",
+                signature:
+                  "5EfCUmbKAeeW6fwfr5LJ2d7EiQj7fQG6ZU8wpPt2XFN9gCRqFvYw5wk9rvnBuMEozBg831WAPQaFmaBrbnYpbHgC",
+                moveBps: 0,
+                vaultLogs: [],
+              },
+              feed: feeds.tokens[0].feed,
+            }),
+          );
         case "/api/check-borrow": {
           const body = JSON.parse(String(init?.body));
           return body.mint === byMint("TESTD") ? respond(borrowThin) : respond(borrowOk);
@@ -72,7 +88,7 @@ async function visit(path: string) {
 describe("every page renders from real server responses", () => {
   it("feeds page", async () => {
     const text = await visit("/");
-    expect(document.title).toContain("Tailfeed");
+    expect(document.title).toContain("Bandline");
     expect(text).toContain("CoinGecko prices that Solana programs can check");
     expect(text).toContain("Live feeds");
     for (const t of feeds.tokens) expect(text).toContain(t.symbol);
@@ -95,6 +111,17 @@ describe("every page renders from real server responses", () => {
     const sizes = document.querySelector(".size-table");
     expect(sizes?.textContent).toContain("Sells for");
     expect(sizes?.querySelectorAll("tbody tr").length).toBe(4);
+
+    // The allowed check can run for real: a fresh price and the borrow in one transaction.
+    const once = [...document.querySelectorAll(".one-tx button")][0] as HTMLButtonElement | undefined;
+    expect(once?.textContent).toBe("Run it in one transaction with a fresh price");
+    once?.click();
+    await settle();
+    expect(calls).toContain("/api/pull-and-borrow");
+    const steps = document.querySelector(".one-tx .steps")?.textContent ?? "";
+    expect(steps).toContain("Bandline Vault's check, in one transaction");
+    // The captured responses are from a local validator, which has no Explorer link.
+    expect(steps).toContain("Landed in slot");
   });
 
   it("one feed's page", async () => {
@@ -128,7 +155,7 @@ describe("every page renders from real server responses", () => {
   });
 
   it("credits CoinGecko next to its data, with the logo and a link", async () => {
-    const api = "https://www.coingecko.com/en/api/?utm_source=tailfeed&utm_medium=referral";
+    const api = "https://www.coingecko.com/en/api/?utm_source=bandline&utm_medium=referral";
     for (const path of ["/", `/feed/${byMint("TESTA")}`]) {
       await visit(path);
       const credit = document.querySelector("main .cg-credit");

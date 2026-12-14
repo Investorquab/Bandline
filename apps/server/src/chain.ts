@@ -63,6 +63,19 @@ export function errorName(code: number | null, names: readonly string[]): string
   return names[code - 6000] ?? null;
 }
 
+/** The demo vault's own log lines, without the runtime's prefix. */
+export function vaultLines(logs: string[]): string[] {
+  return logs
+    .filter((l) => l.startsWith("Program log: tailvault:"))
+    .map((l) => l.replace("Program log: ", ""));
+}
+
+/** The index of the instruction a transaction error came from, if it names one. */
+export function failedInstruction(err: unknown): number | null {
+  const ie = (err as { InstructionError?: [number, unknown] } | null)?.InstructionError;
+  return Array.isArray(ie) && typeof ie[0] === "number" ? ie[0] : null;
+}
+
 export class PostError extends Error {
   constructor(
     message: string,
@@ -168,32 +181,49 @@ export class Chain {
     return this.send([createFeedIx(this.relayer.publicKey, mint, this.feedProgram)]);
   }
 
-  async post(signed: SignedQuote): Promise<string> {
-    return this.send(postInstructions(signed, this.feedProgram));
+  /** Posts a signed quote; `then` runs after the post in the same transaction. */
+  async post(signed: SignedQuote, then: TransactionInstruction[] = []): Promise<string> {
+    return this.send([...postInstructions(signed, this.feedProgram), ...then]);
   }
 
-  /** Runs the demo vault's check without signing or paying anything. */
-  async simulateBorrow(mint: PublicKey, amount: bigint, borrowCents: bigint) {
+  /** The demo vault's borrow check, for a transaction of its own or after a post. */
+  borrowCheckIx(mint: PublicKey, amount: bigint, borrowCents: bigint): TransactionInstruction {
+    return checkBorrowIx(mint, amount, borrowCents, this.feedProgram, this.vaultProgram);
+  }
+
+  /** Runs instructions without signing or paying anything. */
+  async simulate(ixs: TransactionInstruction[]): Promise<{ err: unknown; logs: string[] }> {
     const { blockhash } = await this.conn.getLatestBlockhash("confirmed");
     const msg = new TransactionMessage({
       payerKey: this.relayer.publicKey,
       recentBlockhash: blockhash,
-      instructions: [checkBorrowIx(mint, amount, borrowCents, this.feedProgram, this.vaultProgram)],
+      instructions: ixs,
     }).compileToV0Message();
     const sim = await this.conn.simulateTransaction(new VersionedTransaction(msg), {
       sigVerify: false,
       replaceRecentBlockhash: true,
       commitment: "confirmed",
     });
-    const logs = sim.value.logs ?? [];
-    const vaultLines = logs
-      .filter((l) => l.startsWith("Program log: tailvault:"))
-      .map((l) => l.replace("Program log: ", ""));
-    if (!sim.value.err) return { allowed: true as const, logs: vaultLines };
+    return { err: sim.value.err ?? null, logs: sim.value.logs ?? [] };
+  }
+
+  /** The program logs of a landed transaction. */
+  async logsOf(signature: string): Promise<string[]> {
+    const tx = await this.conn.getTransaction(signature, {
+      commitment: "confirmed",
+      maxSupportedTransactionVersion: 0,
+    });
+    return tx?.meta?.logMessages ?? [];
+  }
+
+  /** Runs the demo vault's check without signing or paying anything. */
+  async simulateBorrow(mint: PublicKey, amount: bigint, borrowCents: bigint) {
+    const { err, logs } = await this.simulate([this.borrowCheckIx(mint, amount, borrowCents)]);
+    if (!err) return { allowed: true as const, logs: vaultLines(logs) };
     return {
       allowed: false as const,
-      reason: errorName(customCode(sim.value.err, logs), VAULT_ERRORS) ?? "Unknown",
-      logs: vaultLines,
+      reason: errorName(customCode(err, logs), VAULT_ERRORS) ?? "Unknown",
+      logs: vaultLines(logs),
     };
   }
 }

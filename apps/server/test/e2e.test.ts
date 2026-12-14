@@ -304,6 +304,42 @@ describe.skipIf(!hasValidator())("end to end on a local validator", () => {
       expect(f?.updates).toBe(before + 1n);
     }, 30_000);
 
+    it("posts a fresh price and runs the vault's check in one transaction", async () => {
+      await sleep(1100);
+      const gap = feeder.pullGapSecs;
+      feeder.pullGapSecs = 0;
+      try {
+        const r = await feeder.pullAndBorrow(liquid, 100_000_000_000n, 100n);
+        if (r.kind !== "posted") console.log("pull and borrow:", JSON.stringify(r));
+        expect(r.kind).toBe("posted");
+        if (r.kind !== "posted") return;
+        expect(r.vaultLogs?.some((l) => l.startsWith("tailvault: collateral"))).toBe(true);
+        const tx = await conn.getTransaction(r.signature, {
+          commitment: "confirmed",
+          maxSupportedTransactionVersion: 0,
+        });
+        const keys = tx?.transaction.message.staticAccountKeys ?? [];
+        const programs = (tx?.transaction.message.compiledInstructions ?? []).map((ix) =>
+          keys[ix.programIdIndex]?.toBase58(),
+        );
+        expect(programs).toEqual([
+          "Ed25519SigVerify111111111111111111111111111",
+          feeder.chain.feedProgram.toBase58(),
+          feeder.chain.vaultProgram.toBase58(),
+        ]);
+
+        // A borrow the vault refuses sends nothing: the post would be undone with it.
+        await sleep(1100);
+        const before = (await feeder.chain.readFeeds([new PublicKey(thin)])).get(thin)?.updates;
+        const no = await feeder.pullAndBorrow(thin, 1_000_000_000n, 1n);
+        expect(no).toMatchObject({ kind: "vault_refused", reason: "ThinLiquidity" });
+        const after = (await feeder.chain.readFeeds([new PublicKey(thin)])).get(thin)?.updates;
+        expect(after).toBe(before);
+      } finally {
+        feeder.pullGapSecs = gap;
+      }
+    }, 60_000);
+
     it("rejects tokens it doesn't track and bad numbers", async () => {
       const r1 = await fetch(`${base}/api/quote?mint=${Keypair.generate().publicKey.toBase58()}`);
       expect(r1.status).toBe(404);

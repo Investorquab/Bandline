@@ -1,7 +1,14 @@
-import { PublicKey } from "@solana/web3.js";
-import { bandBps, type Feed, type Config as FeedConfig, moveBps, toE18 } from "@tailfeed/sdk";
+import { PublicKey, type TransactionInstruction } from "@solana/web3.js";
+import {
+  bandBps,
+  type Feed,
+  type Config as FeedConfig,
+  moveBps,
+  postInstructions,
+  toE18,
+} from "@tailfeed/sdk";
 import type { Chain } from "./chain.js";
-import { PostError } from "./chain.js";
+import { customCode, errorName, failedInstruction, PostError, VAULT_ERRORS, vaultLines } from "./chain.js";
 import { type CoinGeckoClient, riskFlagsFrom, type TokenSnapshot } from "./coingecko.js";
 import { History, type PostRecord } from "./history.js";
 import { quoteFrom } from "./quoter.js";
@@ -10,7 +17,8 @@ import { emptyStatus, type MintStatus, Stats } from "./state.js";
 import type { TrackedToken } from "./tokens.js";
 
 export type PostOutcome =
-  | { kind: "posted"; signature: string; moveBps: number | null }
+  | { kind: "posted"; signature: string; moveBps: number | null; vaultLogs?: string[] }
+  | { kind: "vault_refused"; reason: string; logs: string[] }
   | { kind: "skipped"; why: string }
   | { kind: "held_back"; why: "cooling"; moveBps: number; until: number }
   | { kind: "refused"; error: string; logs: string[] }
@@ -87,7 +95,7 @@ export class Feeder {
 
   async refreshConfig(): Promise<FeedConfig> {
     const c = await this.chain.readConfig();
-    if (!c) throw new Error("Tailfeed is not initialized on this cluster (run the init script)");
+    if (!c) throw new Error("Bandline is not initialized on this cluster (run the init script)");
     if (!c.publisher.equals(this.publisher.publicKey)) {
       throw new Error("The on-chain publisher is a different key from PUBLISHER_KEYPAIR");
     }
@@ -167,7 +175,14 @@ export class Feeder {
     snap: TokenSnapshot,
     observedTs: number,
     feed: Feed | null,
-    opts: { force: boolean; heartbeatSecs: number; minMoveBps: number; source: "keeper" | "pull" },
+    opts: {
+      force: boolean;
+      heartbeatSecs: number;
+      minMoveBps: number;
+      source: "keeper" | "pull";
+      /** Instructions to run after the post, in the same transaction. */
+      then?: TransactionInstruction[];
+    },
   ): Promise<PostOutcome> {
     return this.lock.run(mint, async () => {
       const cfg = this.feedConfig ?? (await this.refreshConfig());
@@ -239,8 +254,23 @@ export class Feeder {
         await this.chain.createFeed(key);
         this.stats.feedsCreated += 1;
       }
+      const then = opts.then ?? [];
+      if (then.length > 0) {
+        // Try the whole transaction first: if the instructions after the post would
+        // refuse, say so without paying for a transaction that fails.
+        const post = postInstructions(q.signed, this.chain.feedProgram);
+        const sim = await this.chain.simulate([...post, ...then]);
+        const at = failedInstruction(sim.err);
+        if (sim.err && at !== null && at >= post.length) {
+          return {
+            kind: "vault_refused",
+            reason: errorName(customCode(sim.err, sim.logs), VAULT_ERRORS) ?? "Unknown",
+            logs: vaultLines(sim.logs),
+          };
+        }
+      }
       try {
-        const signature = await this.chain.post(q.signed);
+        const signature = await this.chain.post(q.signed, then);
         this.history.add(mint, record("post", this.clock.nowSecs(), signature, moved));
         st.lastPostedAt = now;
         this.postedObserved.set(mint, observedTs);
@@ -250,7 +280,9 @@ export class Feeder {
         st.coolingMoveBps = null;
         if (opts.source === "keeper") this.stats.keeperPosts += 1;
         else this.stats.pullPosts += 1;
-        return { kind: "posted", signature, moveBps: moved };
+        if (then.length === 0) return { kind: "posted", signature, moveBps: moved };
+        const vaultLogs = vaultLines(await this.chain.logsOf(signature).catch(() => []));
+        return { kind: "posted", signature, moveBps: moved, vaultLogs };
       } catch (e) {
         const name = e instanceof PostError ? (e.name_ ?? "Unknown") : "Unknown";
         st.lastError = name;
@@ -298,7 +330,19 @@ export class Feeder {
    * token posted in the last `pullGapSecs` is not posted again.
    */
   pull(mint: string): Promise<PostOutcome> {
-    return this.pullFlight.run(mint, async () => {
+    return this.pullFlight.run(mint, () => this.pullWith(mint, []));
+  }
+
+  /**
+   * A fresh price and the demo vault's borrow check in one transaction: the
+   * Ed25519 check, the post, then the vault reading the feed it just wrote.
+   */
+  pullAndBorrow(mint: string, amount: bigint, borrowCents: bigint): Promise<PostOutcome> {
+    return this.pullWith(mint, [this.chain.borrowCheckIx(new PublicKey(mint), amount, borrowCents)]);
+  }
+
+  private pullWith(mint: string, then: TransactionInstruction[]): Promise<PostOutcome> {
+    return (async () => {
       const last = this.statusOf(mint).lastPostedAt;
       const since = last === null ? null : this.clock.nowSecs() - last;
       if (since !== null && since < this.pullGapSecs) {
@@ -313,7 +357,8 @@ export class Feeder {
         heartbeatSecs: 0,
         minMoveBps: 0,
         source: "pull",
+        then,
       });
-    });
+    })();
   }
 }

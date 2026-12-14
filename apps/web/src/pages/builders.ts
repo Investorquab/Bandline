@@ -48,7 +48,7 @@ use tailfeed::{reader::{self, Policy}, risk, Feed, FEED_SEED};
 #[derive(Accounts)]
 pub struct Borrow<'info> {
     pub collateral_mint: Account<'info, Mint>,
-    // Owned by Tailfeed, at the address for its mint, and for the token you expect.
+    // Owned by Bandline, at the address for its mint, and for the token you expect.
     #[account(
         seeds = [FEED_SEED, feed.mint.as_ref()],
         bump = feed.bump,
@@ -69,7 +69,7 @@ let policy = Policy {
 let now = Clock::get()?.unix_timestamp;
 let view = reader::check(&ctx.accounts.feed, now, &policy)
     .map_err(|_| error!(MyError::PriceNotUsable))?;
-// Value collateral with the decimals Tailfeed signed, not ones a caller passes,
+// Value collateral with the decimals Bandline signed, not ones a caller passes,
 // at the lower of the band and the 30-minute average, and at what selling all
 // of it into the signed pool reserve would return:
 let price = view.cautious_low_e18();
@@ -91,7 +91,7 @@ const ixs = q.instructions.map((i) => new TransactionInstruction({
 
 const LAYOUT: [string, string, string][] = [
   ["0", "8", 'tag "TAILFD03"'],
-  ["8", "32", "Tailfeed program id"],
+  ["8", "32", "Bandline program id"],
   ["40", "32", "token mint"],
   ["72", "8", "price, u64"],
   ["80", "4", "exponent, i32 (price × 10^exponent USD)"],
@@ -119,7 +119,7 @@ export const buildersPage: Page = (root, store) => {
       h(
         "p",
         { class: "lede" },
-        "Any Solana program can read a Tailfeed account. The reader returns the price with a low and high edge, or tells you why it shouldn't be used. The SDK and the Rust reader are in the repository: packages/sdk and programs/tailfeed.",
+        "Any Solana program can read a Bandline account. The reader returns the price with a low and high edge, or tells you why it shouldn't be used. The SDK and the Rust reader are in the repository: packages/sdk and programs/tailfeed.",
       ),
     ),
     h("section", { class: "block" }, h("h2", null, "Program addresses"), ids),
@@ -142,7 +142,7 @@ export const buildersPage: Page = (root, store) => {
       h(
         "p",
         null,
-        "Ask the server for a signed quote and put its two instructions at the start of your own transaction: the Ed25519 signature check, then the Tailfeed post. Your next instruction reads a price that is seconds old.",
+        "Ask the server for a signed quote and put its two instructions at the start of your own transaction: the Ed25519 signature check, then the Bandline post. Your next instruction reads a price that is seconds old.",
       ),
       codeBlock("TypeScript", quoteSnippet(window.location.origin)),
     ),
@@ -188,14 +188,14 @@ export const buildersPage: Page = (root, store) => {
     if (!d) return;
     replace(
       ids,
-      h("dt", null, "Tailfeed program"),
+      h("dt", null, "Bandline program"),
       h("dd", null, d.program),
-      h("dt", null, "Tailvault (demo lender)"),
+      h("dt", null, "Bandline Vault (demo lender)"),
       h("dd", null, d.vaultProgram),
       h("dt", null, "Publisher key"),
       h("dd", null, d.publisher),
       h("dt", null, "Feed address"),
-      h("dd", null, 'PDA of ["feed", mint] under the Tailfeed program'),
+      h("dd", null, 'PDA of ["feed", mint] under the Bandline program'),
     );
     const g = d.guards;
     replace(
@@ -203,7 +203,7 @@ export const buildersPage: Page = (root, store) => {
       h(
         "p",
         null,
-        "Tailfeed trusts one publisher key, held by the Tailfeed server, which reads CoinGecko's onchain API. The program can't see CoinGecko itself. It checks that every price is:",
+        "Bandline trusts one publisher key, held by the Bandline server, which reads CoinGecko's onchain API. The program can't see CoinGecko itself. It checks that every price is:",
       ),
       h(
         "ul",

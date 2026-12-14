@@ -18,12 +18,12 @@ import { FeedStore } from "./store.js";
 export type Page = (root: HTMLElement, store: FeedStore, params: Record<string, string>) => () => void;
 
 const PAGES: Record<string, { page: Page; title: string; nav: string | null }> = {
-  feeds: { page: feedsPage, title: "Tailfeed: CoinGecko prices that Solana programs can check", nav: "/" },
-  feed: { page: feedPage, title: "Tailfeed feed", nav: "/" },
-  borrow: { page: borrowPage, title: "Try a borrow · Tailfeed", nav: "/borrow" },
-  builders: { page: buildersPage, title: "For builders · Tailfeed", nav: "/builders" },
-  how: { page: howPage, title: "How it checks · Tailfeed", nav: "/how" },
-  counts: { page: countsPage, title: "Counts · Tailfeed", nav: "/counts" },
+  feeds: { page: feedsPage, title: "Bandline: CoinGecko prices that Solana programs can check", nav: "/" },
+  feed: { page: feedPage, title: "Bandline feed", nav: "/" },
+  borrow: { page: borrowPage, title: "Try a borrow · Bandline", nav: "/borrow" },
+  builders: { page: buildersPage, title: "For builders · Bandline", nav: "/builders" },
+  how: { page: howPage, title: "How it checks · Bandline", nav: "/how" },
+  counts: { page: countsPage, title: "Counts · Bandline", nav: "/counts" },
 };
 
 function logo(): SVGElement {
@@ -61,7 +61,7 @@ function boot() {
     h(
       "header",
       { class: "site-head" },
-      link("/", [logo(), h("span", { class: "wordmark" }, "tailfeed")], "brand"),
+      link("/", [logo(), h("span", { class: "wordmark" }, "bandline")], "brand"),
       h("nav", { "aria-label": "Main" }, navLinks),
       cluster,
     ),
@@ -78,7 +78,7 @@ function boot() {
       h(
         "span",
         null,
-        "Devnet only. Publisher key run by Tailfeed. Not audited by a third party. ",
+        "Devnet only. Publisher key run by Bandline. Not audited by a third party. ",
         link("/counts", "Counts"),
       ),
     ),
@@ -108,7 +108,7 @@ function boot() {
     }
     replace(main);
     if (!entry) {
-      document.title = "Not found · Tailfeed";
+      document.title = "Not found · Bandline";
       main.appendChild(
         h(
           "section",

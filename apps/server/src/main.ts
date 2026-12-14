@@ -75,7 +75,7 @@ async function main() {
     keeper: cfg.keeper,
   });
   server.listen(cfg.port, cfg.host, () =>
-    console.log(`tailfeed server on ${cfg.host}:${cfg.port}, ${tokens.length} tokens`),
+    console.log(`bandline server on ${cfg.host}:${cfg.port}, ${tokens.length} tokens`),
   );
 
   if (cfg.keeper.enabled) {

@@ -1,7 +1,7 @@
 import { RISK } from "@tailfeed/sdk";
 
 /**
- * The CoinGecko onchain endpoints Tailfeed uses:
+ * The CoinGecko onchain endpoints Bandline uses:
  * - simple token price, for the numbers that get signed;
  * - token info, for the mint and freeze authority and honeypot checks that
  *   get signed with the price as risk flags;
