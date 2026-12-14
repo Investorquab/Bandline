@@ -51,9 +51,12 @@ async function main() {
     history,
     cfg.limits.coinGeckoReadsPerHour,
   );
+  feeder.stats.restoreFrom(cfg.dataDir);
+  setInterval(() => feeder.stats.saveTo(cfg.dataDir), 30_000).unref();
   for (const sig of ["SIGINT", "SIGTERM"] as const) {
     process.on(sig, () => {
       history.saveNow();
+      feeder.stats.saveTo(cfg.dataDir);
       process.exit(0);
     });
   }
