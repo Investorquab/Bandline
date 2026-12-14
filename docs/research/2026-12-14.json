@@ -1,0 +1,1141 @@
+{
+  "summary": {
+    "readAt": "2026-12-14T12:03:48.025Z",
+    "coinGeckoCalls": 55,
+    "tokens": 27,
+    "studied": 27,
+    "candles": 19444,
+    "singlePoolTokens": 6,
+    "jumpsOver30pctUp": 77,
+    "jumpsOver30pctDown": 12,
+    "upJumpsRefusedByVault": 72,
+    "medianSpotRiseOnUpJump": 1.417617,
+    "medianCautiousRiseOnUpJumpWhenLending": 1.128053
+  },
+  "results": [
+    {
+      "symbol": "Punch",
+      "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+      "pools": 20,
+      "poolsOver5k": 6,
+      "mainPool": {
+        "address": "A6KHMiFzn9AM7VKBtVP4fZNY9bCo2jP63R9dphaW1vrq",
+        "dex": "pumpswap",
+        "reserveUsd": 291178
+      },
+      "totalReserveUsd": 283961,
+      "marketCapUsd": 1762662,
+      "sellableBefore5pctUsd": 3688,
+      "exitOf100kUsd": 58674,
+      "bandBps": 95,
+      "candles": 1000,
+      "fromTs": 1796949000,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 3,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 2.928992,
+      "candlesRefusedMovingFast": 21,
+      "upJumps": [
+        {
+          "at": 1796976600,
+          "spotRise": 2.928992,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1796976900,
+          "spotRise": 2.048263,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797185100,
+          "spotRise": 1.306711,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "BROK",
+      "mint": "2eqFvLZTCUNxNPSKVdcpjFPuudvP44fHSQVJHyVgETCH",
+      "pools": 20,
+      "poolsOver5k": 4,
+      "mainPool": {
+        "address": "2hAZAsB63kGThF2BvhoMxoSUGWk8mvkdWudVXGNLLKQ4",
+        "dex": "pumpswap",
+        "reserveUsd": 111517
+      },
+      "totalReserveUsd": 72102,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 937,
+      "exitOf100kUsd": 26498,
+      "bandBps": 302,
+      "candles": 576,
+      "fromTs": 1797063000,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 18,
+      "jumpsOver30pctDown": 5,
+      "biggestFiveMinuteRise": 3.132761,
+      "candlesRefusedMovingFast": 121,
+      "upJumps": [
+        {
+          "at": 1797063600,
+          "spotRise": 1.540764,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797076800,
+          "spotRise": 1.749932,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797109200,
+          "spotRise": 3.132761,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797109500,
+          "spotRise": 1.307557,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797115800,
+          "spotRise": 1.652056,
+          "cautiousRise": 0.790614,
+          "refused": false
+        },
+        {
+          "at": 1797135900,
+          "spotRise": 1.387478,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797164100,
+          "spotRise": 1.941314,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797177300,
+          "spotRise": 1.3562,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797180000,
+          "spotRise": 1.556338,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797191400,
+          "spotRise": 1.391699,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797191700,
+          "spotRise": 1.418397,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797192300,
+          "spotRise": 1.82683,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797192600,
+          "spotRise": 1.385815,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797193200,
+          "spotRise": 1.417617,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797193500,
+          "spotRise": 1.645859,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797195900,
+          "spotRise": 1.310469,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797204300,
+          "spotRise": 2.033523,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797210900,
+          "spotRise": 1.303873,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "AgenC",
+      "mint": "5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump",
+      "pools": 20,
+      "poolsOver5k": 6,
+      "mainPool": {
+        "address": "BUMh6YebpBvAh4by4oTGJUvzQ9CvH6dqPgrZvXFDMwC1",
+        "dex": "pumpswap",
+        "reserveUsd": 178425
+      },
+      "totalReserveUsd": 125362,
+      "marketCapUsd": 2297603,
+      "sellableBefore5pctUsd": 1628,
+      "exitOf100kUsd": 38530,
+      "bandBps": 184,
+      "candles": 1000,
+      "fromTs": 1796943300,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 2,
+      "upJumps": []
+    },
+    {
+      "symbol": "PENGUIN",
+      "mint": "8Jx8AAHj86wbQgUTjGuj6GTTL5Ps3cqxKRTvpaJApump",
+      "pools": 20,
+      "poolsOver5k": 5,
+      "mainPool": {
+        "address": "DRAf8QxQY86h7yeHdo9GytXAF6GoTTT8oZjknwXV6dCS",
+        "dex": "pumpswap",
+        "reserveUsd": 224009
+      },
+      "totalReserveUsd": 177929,
+      "marketCapUsd": 1661821,
+      "sellableBefore5pctUsd": 2311,
+      "exitOf100kUsd": 47080,
+      "bandBps": 137,
+      "candles": 1000,
+      "fromTs": 1796851800,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 1,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 1.308645,
+      "candlesRefusedMovingFast": 13,
+      "upJumps": [
+        {
+          "at": 1796979000,
+          "spotRise": 1.308645,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "snowball",
+      "mint": "Gbu7JAKhTVtGyRryg8cYPiKNhonXpUqbrZuCDjfUpump",
+      "pools": 20,
+      "poolsOver5k": 1,
+      "mainPool": {
+        "address": "4KfHWqcSJWsrTq19FLzFYm3cGN4oASAj7ZCiUoFx16KS",
+        "dex": "pumpswap",
+        "reserveUsd": 127339
+      },
+      "totalReserveUsd": 88001,
+      "marketCapUsd": 606762,
+      "sellableBefore5pctUsd": 1143,
+      "exitOf100kUsd": 30556,
+      "bandBps": 252,
+      "candles": 503,
+      "fromTs": 1796094300,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 6,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 1.552365,
+      "candlesRefusedMovingFast": 30,
+      "upJumps": [
+        {
+          "at": 1797059400,
+          "spotRise": 1.444391,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797195000,
+          "spotRise": 1.415621,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797195300,
+          "spotRise": 1.552365,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797195600,
+          "spotRise": 1.468095,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797196200,
+          "spotRise": 1.314547,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797196500,
+          "spotRise": 1.327348,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "Punch",
+      "mint": "DYxN4rtm6pdVpW523M2Pn9Ero3Rm6Wu3ciN49BcRpump",
+      "pools": 20,
+      "poolsOver5k": 2,
+      "mainPool": {
+        "address": "FnMRwJWA9N4j4GjdXhvt2DHuS6XC4aCpfubrWbmSHmVT",
+        "dex": "pumpswap",
+        "reserveUsd": 42763
+      },
+      "totalReserveUsd": 26858,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 349,
+      "exitOf100kUsd": 11839,
+      "bandBps": 769,
+      "candles": 877,
+      "fromTs": 1796984400,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 10,
+      "jumpsOver30pctDown": 2,
+      "biggestFiveMinuteRise": 1.623924,
+      "candlesRefusedMovingFast": 97,
+      "upJumps": [
+        {
+          "at": 1796987700,
+          "spotRise": 1.344475,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1796988000,
+          "spotRise": 1.391847,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1796988300,
+          "spotRise": 1.623792,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1796990400,
+          "spotRise": 1.623924,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1796993400,
+          "spotRise": 1.516864,
+          "cautiousRise": 1.031989,
+          "refused": false
+        },
+        {
+          "at": 1797000300,
+          "spotRise": 1.369667,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797001200,
+          "spotRise": 1.556519,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797153600,
+          "spotRise": 1.35839,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797164400,
+          "spotRise": 1.474445,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797174600,
+          "spotRise": 1.30352,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "BEAT",
+      "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+      "pools": 20,
+      "poolsOver5k": 4,
+      "mainPool": {
+        "address": "12y22NrWKkEM7evms59xr8VFcBoLu1aqspmtv77DQXv2",
+        "dex": "pumpswap",
+        "reserveUsd": 61259
+      },
+      "totalReserveUsd": 47371,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 615,
+      "exitOf100kUsd": 19150,
+      "bandBps": 447,
+      "candles": 658,
+      "fromTs": 1797052500,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 5,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 1.840026,
+      "candlesRefusedMovingFast": 38,
+      "upJumps": [
+        {
+          "at": 1797053100,
+          "spotRise": 1.673486,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797053400,
+          "spotRise": 1.391301,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797054000,
+          "spotRise": 1.340416,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797055500,
+          "spotRise": 1.408189,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797055800,
+          "spotRise": 1.840026,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "TWO",
+      "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+      "pools": 20,
+      "poolsOver5k": 7,
+      "mainPool": {
+        "address": "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV",
+        "dex": "meteora",
+        "reserveUsd": 180546
+      },
+      "totalReserveUsd": 80412,
+      "marketCapUsd": 2854186,
+      "sellableBefore5pctUsd": 1044,
+      "exitOf100kUsd": 28676,
+      "bandBps": 273,
+      "candles": 1000,
+      "fromTs": 1796930100,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 1,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 1.429892,
+      "candlesRefusedMovingFast": 29,
+      "upJumps": [
+        {
+          "at": 1797191400,
+          "spotRise": 1.429892,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "FLOAT",
+      "mint": "Bv1a7cEj5aRnJQhMw4kRQqAFesMSd5LwcDnUzq52BMmr",
+      "pools": 20,
+      "poolsOver5k": 9,
+      "mainPool": {
+        "address": "FJk9sajdc2Q4heRPPu3yLzkmf2ZByZkpiHQLv9e2bn5A",
+        "dex": "raydium",
+        "reserveUsd": 190270
+      },
+      "totalReserveUsd": 104743,
+      "marketCapUsd": 1195180,
+      "sellableBefore5pctUsd": 1361,
+      "exitOf100kUsd": 34371,
+      "bandBps": 215,
+      "candles": 1000,
+      "fromTs": 1796668500,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 1,
+      "upJumps": []
+    },
+    {
+      "symbol": "WEIGHTS",
+      "mint": "9vv3fTog9tHyUV14QyxoRf1zT8WaerH7pLfCbYj6pump",
+      "pools": 20,
+      "poolsOver5k": 2,
+      "mainPool": {
+        "address": "54NzyRGco2qrCMkXEvMDeNwprTPGfTL1bn8xN532tcWs",
+        "dex": "pumpswap",
+        "reserveUsd": 43593
+      },
+      "totalReserveUsd": 33458,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 435,
+      "exitOf100kUsd": 14331,
+      "bandBps": 622,
+      "candles": 108,
+      "fromTs": 1797217500,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 4,
+      "jumpsOver30pctDown": 2,
+      "biggestFiveMinuteRise": 1.903823,
+      "candlesRefusedMovingFast": 18,
+      "upJumps": [
+        {
+          "at": 1797217800,
+          "spotRise": 1.868456,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797219000,
+          "spotRise": 1.903823,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797219900,
+          "spotRise": 1.501138,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797222600,
+          "spotRise": 1.311129,
+          "cautiousRise": 1.136854,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "symbol": "JOB",
+      "mint": "9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump",
+      "pools": 20,
+      "poolsOver5k": 3,
+      "mainPool": {
+        "address": "HAUVBmNthCFmG9SRXMvZ1GAXNpU955hkPdSAsC2cx4C8",
+        "dex": "pumpswap",
+        "reserveUsd": 152056
+      },
+      "totalReserveUsd": 83440,
+      "marketCapUsd": 1687119,
+      "sellableBefore5pctUsd": 1084,
+      "exitOf100kUsd": 29438,
+      "bandBps": 264,
+      "candles": 1000,
+      "fromTs": 1796949900,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 0,
+      "upJumps": []
+    },
+    {
+      "symbol": "mihao",
+      "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
+      "pools": 20,
+      "poolsOver5k": 11,
+      "mainPool": {
+        "address": "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+        "dex": "pumpswap",
+        "reserveUsd": 207351
+      },
+      "totalReserveUsd": 221601,
+      "marketCapUsd": 2824693,
+      "sellableBefore5pctUsd": 2878,
+      "exitOf100kUsd": 52562,
+      "bandBps": 115,
+      "candles": 1000,
+      "fromTs": 1796948100,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 0,
+      "upJumps": []
+    },
+    {
+      "symbol": "ETCHY",
+      "mint": "GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH",
+      "pools": 20,
+      "poolsOver5k": 8,
+      "mainPool": {
+        "address": "3AVWFgZ2urZH62b7Lh7nSGjgymrmdb8N9LELvJ6vDmoN",
+        "dex": "meteora",
+        "reserveUsd": 274922
+      },
+      "totalReserveUsd": 183464,
+      "marketCapUsd": 6716310,
+      "sellableBefore5pctUsd": 2383,
+      "exitOf100kUsd": 47844,
+      "bandBps": 134,
+      "candles": 1000,
+      "fromTs": 1796949600,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 1,
+      "upJumps": []
+    },
+    {
+      "symbol": "ORDILINK",
+      "mint": "5yRkPBvmENw8xZ8ckW2PhTsc4i9PDq1Qn9cwMJksETCH",
+      "pools": 14,
+      "poolsOver5k": 2,
+      "mainPool": {
+        "address": "52Kh39tk2Y6vSEg4L74vM67gBuh1ox2jp4MnPhrzcvPW",
+        "dex": "pumpswap",
+        "reserveUsd": 46974
+      },
+      "totalReserveUsd": 28859,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 375,
+      "exitOf100kUsd": 12610,
+      "bandBps": 718,
+      "candles": 233,
+      "fromTs": 1797180000,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 5,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 2.53175,
+      "candlesRefusedMovingFast": 26,
+      "upJumps": [
+        {
+          "at": 1797180600,
+          "spotRise": 1.335438,
+          "cautiousRise": 1.128053,
+          "refused": false
+        },
+        {
+          "at": 1797181500,
+          "spotRise": 2.53175,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797181800,
+          "spotRise": 1.693671,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797183600,
+          "spotRise": 1.394412,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797186300,
+          "spotRise": 1.474845,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "BCAT",
+      "mint": "BfYb7sdw9kLajKh4iRdtD4LT2bGgjN5k2MV7mPJ1ETCH",
+      "pools": 9,
+      "poolsOver5k": 1,
+      "mainPool": {
+        "address": "D7CrHftnEq3JtXpjYy3LecWYaDp514vEEH7NUUnpxay9",
+        "dex": "pumpswap",
+        "reserveUsd": 46524
+      },
+      "totalReserveUsd": 23558,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 306,
+      "exitOf100kUsd": 10538,
+      "bandBps": 873,
+      "candles": 706,
+      "fromTs": 1797005100,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 15,
+      "jumpsOver30pctDown": 2,
+      "biggestFiveMinuteRise": 1.994804,
+      "candlesRefusedMovingFast": 120,
+      "upJumps": [
+        {
+          "at": 1797005700,
+          "spotRise": 1.695667,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797007800,
+          "spotRise": 1.30068,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797011100,
+          "spotRise": 1.348232,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797011700,
+          "spotRise": 1.309183,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797038100,
+          "spotRise": 1.332959,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797186900,
+          "spotRise": 1.994804,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797187200,
+          "spotRise": 1.347528,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797191700,
+          "spotRise": 1.305092,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797211800,
+          "spotRise": 1.301428,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797212400,
+          "spotRise": 1.346777,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797215100,
+          "spotRise": 1.474471,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797217800,
+          "spotRise": 1.589143,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797226200,
+          "spotRise": 1.720278,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797227700,
+          "spotRise": 1.375462,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797229200,
+          "spotRise": 1.408255,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "USELESS",
+      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "pools": 20,
+      "poolsOver5k": 13,
+      "mainPool": {
+        "address": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
+        "dex": "raydium",
+        "reserveUsd": 2244182
+      },
+      "totalReserveUsd": 2111339,
+      "marketCapUsd": 81230472,
+      "sellableBefore5pctUsd": 27425,
+      "exitOf100kUsd": 91347,
+      "bandBps": 34,
+      "candles": 1000,
+      "fromTs": 1796906700,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 0,
+      "upJumps": []
+    },
+    {
+      "symbol": "SI-01",
+      "mint": "BgbZcbdbcdfigFtdqQjYzBSoJMUY8akNhdRMStzPpump",
+      "pools": 2,
+      "poolsOver5k": 1,
+      "mainPool": {
+        "address": "4jZBS3pB4ZcUBtp43cZBP6P1ZF2cdowKK32vEd83mJTf",
+        "dex": "pumpswap",
+        "reserveUsd": 65537
+      },
+      "totalReserveUsd": 33770,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 439,
+      "exitOf100kUsd": 14446,
+      "bandBps": 617,
+      "candles": 148,
+      "fromTs": 1797205500,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 1,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 2.666449,
+      "candlesRefusedMovingFast": 21,
+      "upJumps": [
+        {
+          "at": 1797205800,
+          "spotRise": 2.666449,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "ACT",
+      "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+      "pools": 20,
+      "poolsOver5k": 5,
+      "mainPool": {
+        "address": "B4PHSkL6CeZbxVqm1aUPQuVpc5ERFcaZj7u9dhtphmVX",
+        "dex": "raydium",
+        "reserveUsd": 1135808
+      },
+      "totalReserveUsd": 688261,
+      "marketCapUsd": 10042536,
+      "sellableBefore5pctUsd": 8940,
+      "exitOf100kUsd": 77484,
+      "bandBps": 54,
+      "candles": 1000,
+      "fromTs": 1796921400,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 0,
+      "upJumps": []
+    },
+    {
+      "symbol": "Rizzmas",
+      "mint": "85cQsFgbi8mBZxiPppbpPXuV7j1hA8tBwhjF4gKW6mHg",
+      "pools": 20,
+      "poolsOver5k": 5,
+      "mainPool": {
+        "address": "HGRvEZF83Hm2x5HoVx9ec2cBiAjTmWFHK6VCUPLH4yDY",
+        "dex": "raydium",
+        "reserveUsd": 191264
+      },
+      "totalReserveUsd": 135713,
+      "marketCapUsd": 590191,
+      "sellableBefore5pctUsd": 1763,
+      "exitOf100kUsd": 40425,
+      "bandBps": 172,
+      "candles": 1000,
+      "fromTs": 1796747100,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 2,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 1.569939,
+      "candlesRefusedMovingFast": 7,
+      "upJumps": [
+        {
+          "at": 1797201900,
+          "spotRise": 1.569939,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797204000,
+          "spotRise": 1.385863,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "CALYPSO",
+      "mint": "HSvdX4Z7UfMDcPtVZQtMNSDqchJqs6FAygCXuHCkpump",
+      "pools": 20,
+      "poolsOver5k": 5,
+      "mainPool": {
+        "address": "5enUU5Q6FZhMa643KRhX2UrXyfs4dtCrvj9S4uSEEGCh",
+        "dex": "pumpswap",
+        "reserveUsd": 91074
+      },
+      "totalReserveUsd": 54457,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 707,
+      "exitOf100kUsd": 21401,
+      "bandBps": 392,
+      "candles": 767,
+      "fromTs": 1797019800,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 5,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 2.032023,
+      "candlesRefusedMovingFast": 24,
+      "upJumps": [
+        {
+          "at": 1797020400,
+          "spotRise": 2.032023,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797021000,
+          "spotRise": 1.378731,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797021600,
+          "spotRise": 1.339493,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797022800,
+          "spotRise": 1.345332,
+          "cautiousRise": null,
+          "refused": true
+        },
+        {
+          "at": 1797224400,
+          "spotRise": 1.309154,
+          "cautiousRise": 1.188355,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "symbol": "CLAUDIA",
+      "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+      "pools": 20,
+      "poolsOver5k": 9,
+      "mainPool": {
+        "address": "Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+        "dex": "pumpswap",
+        "reserveUsd": 512148
+      },
+      "totalReserveUsd": 353743,
+      "marketCapUsd": 11719497,
+      "sellableBefore5pctUsd": 4595,
+      "exitOf100kUsd": 63882,
+      "bandBps": 81,
+      "candles": 1000,
+      "fromTs": 1796949600,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 0,
+      "upJumps": []
+    },
+    {
+      "symbol": "MANIFEST",
+      "mint": "BCdwQBAn8dYB5YjTsoB6TdHAWokxv28k2oZUodERpump",
+      "pools": 20,
+      "poolsOver5k": 2,
+      "mainPool": {
+        "address": "2DVbU5h8JCd37gaXAJUZ4t77HsjJW22LLduTZk7GSa43",
+        "dex": "pumpswap",
+        "reserveUsd": 198070
+      },
+      "totalReserveUsd": 104227,
+      "marketCapUsd": 2294350,
+      "sellableBefore5pctUsd": 1354,
+      "exitOf100kUsd": 34260,
+      "bandBps": 216,
+      "candles": 1000,
+      "fromTs": 1796741700,
+      "toTs": 1797249300,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 0,
+      "upJumps": []
+    },
+    {
+      "symbol": "SI",
+      "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+      "pools": 20,
+      "poolsOver5k": 8,
+      "mainPool": {
+        "address": "B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD",
+        "dex": "raydium",
+        "reserveUsd": 447832
+      },
+      "totalReserveUsd": 349147,
+      "marketCapUsd": 13706750,
+      "sellableBefore5pctUsd": 4535,
+      "exitOf100kUsd": 63580,
+      "bandBps": 82,
+      "candles": 1000,
+      "fromTs": 1796789400,
+      "toTs": 1797249000,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 1,
+      "upJumps": []
+    },
+    {
+      "symbol": "testicle",
+      "mint": "4TyZGqRLG3VcHTGMcLBoPUmqYitMVojXinAmkL8xpump",
+      "pools": 20,
+      "poolsOver5k": 14,
+      "mainPool": {
+        "address": "E616WShkSjxnyToCExYLhNWxyYraFqs1RTQz1gZ9ZDUk",
+        "dex": "pumpswap",
+        "reserveUsd": 93781
+      },
+      "totalReserveUsd": 178514,
+      "marketCapUsd": 212011,
+      "sellableBefore5pctUsd": 2319,
+      "exitOf100kUsd": 47162,
+      "bandBps": 137,
+      "candles": 863,
+      "fromTs": 1796091900,
+      "toTs": 1797249600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 10,
+      "upJumps": []
+    },
+    {
+      "symbol": "INTACT",
+      "mint": "HjU7uZXD7YSnAkzotG4XGp5jeeyvnqjckrZT9V6mZrqN",
+      "pools": 3,
+      "poolsOver5k": 0,
+      "mainPool": {
+        "address": "3b1T2Ur3MGsBXBqgi8nJ6Bfm1Nkx2VU34hY1Gi6JKgm5",
+        "dex": "meteora-damm-v2",
+        "reserveUsd": 0
+      },
+      "totalReserveUsd": 0,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 0,
+      "exitOf100kUsd": 0,
+      "bandBps": 10000,
+      "candles": 1,
+      "fromTs": 1797240600,
+      "toTs": 1797240600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 0,
+      "upJumps": []
+    },
+    {
+      "symbol": "GCAT",
+      "mint": "9feAdb1QhXFoeJEfWFqSwccByjUYxEU5dbdhskCjU3Ls",
+      "pools": 1,
+      "poolsOver5k": 0,
+      "mainPool": {
+        "address": "2iBfbJWEqSeZXP9pu64nZjSZUk8ed2LqcXTivDcNU98T",
+        "dex": "pumpswap",
+        "reserveUsd": 0
+      },
+      "totalReserveUsd": 0,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 0,
+      "exitOf100kUsd": 0,
+      "bandBps": 10000,
+      "candles": 3,
+      "fromTs": 1797240600,
+      "toTs": 1797241200,
+      "jumpsOver30pctUp": 1,
+      "jumpsOver30pctDown": 1,
+      "biggestFiveMinuteRise": 1.525876,
+      "candlesRefusedMovingFast": 2,
+      "upJumps": [
+        {
+          "at": 1797240900,
+          "spotRise": 1.525876,
+          "cautiousRise": null,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "symbol": "SHOOK",
+      "mint": "6GX7WbbVYHRzRR42Wzr9zxzVvqCJQKkjdk5EYogopump",
+      "pools": 1,
+      "poolsOver5k": 0,
+      "mainPool": {
+        "address": "73Wrtt3iqnTuRRtXyKxjgpXrvd6P4P1HfxvRRvGMvJd",
+        "dex": "pump-fun",
+        "reserveUsd": 3700
+      },
+      "totalReserveUsd": 3698,
+      "marketCapUsd": null,
+      "sellableBefore5pctUsd": 48,
+      "exitOf100kUsd": 1816,
+      "bandBps": 5433,
+      "candles": 1,
+      "fromTs": 1797240600,
+      "toTs": 1797240600,
+      "jumpsOver30pctUp": 0,
+      "jumpsOver30pctDown": 0,
+      "biggestFiveMinuteRise": 0,
+      "candlesRefusedMovingFast": 0,
+      "upJumps": []
+    }
+  ]
+}
