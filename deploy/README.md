@@ -1,4 +1,6 @@
-# Deploying Tailfeed
+# Deploying Bandline
+
+The service, user, folders and unit keep the internal name `tailfeed` from before the project was renamed Bandline.
 
 Two parts: the programs go to Solana devnet once, and the server runs on an Ubuntu machine behind Caddy under systemd. The server keeps the feeds fresh, signs quotes, pays devnet fees for visitors' pulls and serves the page.
 
@@ -45,7 +47,7 @@ solana program deploy target/deploy/tailfeed.so --program-id <tailfeed program k
 solana program deploy target/deploy/tailvault.so --program-id <tailvault program keypair>
 ```
 
-Then set up Tailfeed once, with the same admin key. Setup only accepts the program's upgrade authority.
+Then set up Bandline once, with the same admin key. Setup only accepts the program's upgrade authority.
 
 ```bash
 RPC_URL=https://api.devnet.solana.com ADMIN_KEYPAIR=~/.config/tailfeed/admin.json PUBLISHER_KEYPAIR=~/.config/tailfeed/publisher.json pnpm --filter @tailfeed/server init-config
