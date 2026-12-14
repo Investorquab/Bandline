@@ -6,7 +6,7 @@ These scripts have been syntax-checked and the release build was tried on a clea
 
 ## What you need
 
-- The Solana tools (Agave 3.1.8) on the machine you deploy the programs from, and about 6 devnet SOL on the admin key.
+- The Solana tools on the machine you deploy the programs from: Agave 4.5 for `solana`, plus Agave 3.1.8 for `cargo-build-sbf` if you build there. Devnet only deploys SBPF v3 programs, which `pnpm programs:build` makes. About 3 devnet SOL on the admin key.
 - An Ubuntu server with Node 22, pnpm 10 (`corepack enable`), Caddy, and a domain pointing at it.
 - A CoinGecko API key.
 - Three keypair files, made with `solana-keygen new`: admin (deploys and sets up), publisher (signs quotes, holds no SOL), relayer (pays fees for visitors' pulls). Keep them out of the repository.
@@ -21,8 +21,9 @@ These scripts have been syntax-checked and the release build was tried on a clea
 | `/etc/tailfeed/keys/*.json`     | root:tailfeed 640              | publisher and relayer keypairs |
 | `/var/lib/tailfeed`             | tailfeed 700                   | token list and post history    |
 | `/var/backups/tailfeed`         | root 700                       | data backups, the last 10      |
+| `/var/cache/tailfeed`           | tailfeed 700                   | pnpm store for release builds  |
 
-The service runs as `tailfeed`, a system user with no shell, listens on 127.0.0.1:8787 only, and can write only to `/var/lib/tailfeed`.
+The service runs as `tailfeed`, a system user with no shell, listens on 127.0.0.1:8787 only (set `PORT` in the env file and in the Caddy block if another service uses 8787), and can write only to `/var/lib/tailfeed`.
 
 ## 1. Programs on devnet
 
@@ -79,7 +80,7 @@ chown root:tailfeed /etc/tailfeed/tailfeed.env && chmod 640 /etc/tailfeed/tailfe
 On your own machine, make a release archive from a commit. Only committed files go in, so nothing private travels:
 
 ```bash
-git archive --format=tar.gz -o "tailfeed-$(git rev-parse --short HEAD).tar.gz" HEAD
+git -c core.autocrlf=false archive --format=tar.gz -o "tailfeed-$(git rev-parse --short HEAD).tar.gz" HEAD
 ```
 
 Copy it to the server and install it there:

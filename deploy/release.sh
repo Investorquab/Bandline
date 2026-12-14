@@ -25,7 +25,7 @@ chown -R tailfeed:tailfeed "$dir"
 if find "$dir" \( -name '.env' -o -name '*keypair*.json' -o -path '*/private/*' \) | grep -q .; then
   echo "Refusing: the archive holds a private file"; rm -rf "$dir"; exit 1
 fi
-runuser -u tailfeed -- env HOME=/var/lib/tailfeed CI=1 bash -c "cd '$dir' && pnpm install --frozen-lockfile && pnpm build"
+runuser -u tailfeed -- env HOME=/var/lib/tailfeed XDG_DATA_HOME=/var/cache/tailfeed XDG_CACHE_HOME=/var/cache/tailfeed CI=1 bash -c "cd '$dir' && pnpm install --frozen-lockfile && pnpm build"
 chown -R root:root "$dir"
 
 previous="$(readlink -f "$root/current" || true)"

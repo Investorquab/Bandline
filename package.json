@@ -8,7 +8,7 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
-    "programs:build": "anchor build --tools-version v1.52 --arch v1",
+    "programs:build": "anchor build --tools-version v1.58 --arch v3",
     "programs:test": "cargo test --workspace",
     "check": "pnpm lint && pnpm typecheck && pnpm programs:build && pnpm programs:test && pnpm test && pnpm build"
   },

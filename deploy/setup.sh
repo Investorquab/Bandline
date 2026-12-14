@@ -15,6 +15,8 @@ install -d -o root -g root -m 755 /opt/tailfeed /opt/tailfeed/releases
 install -d -o tailfeed -g tailfeed -m 700 /var/lib/tailfeed
 install -d -o root -g tailfeed -m 750 /etc/tailfeed /etc/tailfeed/keys
 install -d -o root -g root -m 700 /var/backups/tailfeed
+# pnpm's store and its own downloads go here, so the data backups stay small.
+install -d -o tailfeed -g tailfeed -m 700 /var/cache/tailfeed
 
 install -o root -g root -m 644 "$here/tailfeed.service" /etc/systemd/system/tailfeed.service
 systemctl daemon-reload

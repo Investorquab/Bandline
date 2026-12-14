@@ -45,7 +45,7 @@ Oracle networks on Solana list a few hundred assets. A token that launched last 
 
 |                 |                                                                                                                                                                                                                                                                                             |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Feeds           | One account per token mint: price, exponent, band, pool reserve, 24 h volume, last trade time, CoinGecko read time, post time and slot, update count, decimals, token risk flags and a 30-minute moving average.                                                                            |
+| Feeds           | One account per token mint: price, exponent, band, pool reserve, 24 h volume, last trade time (0 when CoinGecko gives none), CoinGecko read time, post time and slot, update count, decimals, token risk flags and a 30-minute moving average.                                              |
 | Signed posts    | A post carries a quote signed by the publisher key and checked by Solana's Ed25519 program in the same transaction. Anyone can send it and pay the fee.                                                                                                                                     |
 | Guards on chain | Refuses a quote older than 60 s, from the future, replayed, older than the last one, for another mint or program, or signed by another key. Refuses a move over 30% within 5 minutes of the last post, and risk flags with undefined bits.                                                  |
 | Band            | Half-width = 25 bps + the move a $1,000 trade would cause in the pool, about 2 × $1,000 ÷ reserve. A $1M pool gets about 0.45%; a $20K pool about 10%.                                                                                                                                      |
@@ -171,7 +171,7 @@ flowchart LR
 
 ## Run it locally
 
-Needs Node 22, pnpm 10, Rust 1.89 and the Agave 3.1.8 Solana tools (for `solana-test-validator` and the build tools). The Anchor CLI comes from the workspace.
+Needs Node 22, pnpm 10, Rust 1.89, the Agave 3.1.8 Solana tools for `cargo-build-sbf` (Agave 4 no longer ships it) and Agave 4.5 for `solana` and `solana-test-validator`. The programs build as SBPF v3 with platform tools v1.58: devnet has refused to deploy v0, v1 and v2 programs since SIMD-0500. The Anchor CLI comes from the workspace.
 
 ```bash
 pnpm install
